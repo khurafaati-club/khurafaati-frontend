@@ -148,7 +148,7 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
 
   return (
     <section id={id} className="mx-auto max-w-[1344px] scroll-mt-6 px-4 pt-14 pb-16 sm:px-8 lg:pt-20 lg:pb-20">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-7 sm:gap-5">
         <div className="flex flex-col gap-2">
           {breadcrumb ? <span className="text-sm text-muted">Home / Shop</span> : null}
           <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{title}</h2>
@@ -179,30 +179,32 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
         </div>
       </div>
 
-      {/* Phone / tablet: category tabs + collapsible filters */}
-      <div className="mb-6 flex flex-col gap-4 lg:hidden">
-        <div role="group" aria-label="Category" className="flex flex-wrap gap-1.5 self-start rounded-full border-[2.5px] border-ink bg-paper p-1.5">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={cat === t.id}
-              onClick={() => pickCategory(t.id)}
-              className={`min-h-11 rounded-full px-4 font-extrabold ${cat === t.id ? "bg-ink text-cream" : ""}`}
-            >
-              {t.label}
-            </button>
-          ))}
+      {/* Phone / tablet: filters button + category chips in one swipeable row, collapsible filters */}
+      <div className="mb-4 flex flex-col gap-3 sm:mb-6 lg:hidden">
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8">
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="mobile-filters"
+            onClick={() => setFiltersOpen((o) => !o)}
+            className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border-[2.5px] border-ink bg-paper px-4 font-extrabold"
+          >
+            <Icon name="filter" size={18} /> Filters{activeFilters ? ` (${activeFilters})` : ""}
+          </button>
+          <div role="group" aria-label="Category" className="flex shrink-0 gap-2">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={cat === t.id}
+                onClick={() => pickCategory(t.id)}
+                className={`min-h-10 shrink-0 rounded-full border-[2.5px] border-ink px-4 font-extrabold ${cat === t.id ? "bg-ink text-cream" : "bg-paper"}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <button
-          type="button"
-          aria-expanded={filtersOpen}
-          aria-controls="mobile-filters"
-          onClick={() => setFiltersOpen((o) => !o)}
-          className="flex min-h-11 items-center gap-2 self-start rounded-full border-[2.5px] border-ink bg-paper px-4 font-extrabold"
-        >
-          <Icon name="filter" size={18} /> Filters{activeFilters ? ` (${activeFilters})` : ""}
-        </button>
         {filtersOpen ? (
           <div id="mobile-filters" className="rounded-3xl border-[2.5px] border-ink bg-paper p-5">
             {filters}
@@ -215,7 +217,7 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
           {filters}
         </aside>
         {shown.length ? (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
             {shown.map((p) => (
               <ProductCard key={p.slug} product={p} onQuickView={setQuick} />
             ))}
