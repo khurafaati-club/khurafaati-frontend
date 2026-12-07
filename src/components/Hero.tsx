@@ -12,8 +12,8 @@ const PROMOS = [
 
 export function Hero() {
   return (
-    <section className="mx-auto grid max-w-[1344px] items-center gap-10 px-4 pt-8 pb-16 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:pt-12 lg:pb-20 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_300px]">
-      <div className="flex flex-col items-start gap-6">
+    <section className="mx-auto grid max-w-[1344px] items-center gap-10 px-4 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-16 lg:grid-cols-2 lg:gap-12 lg:pt-12 lg:pb-20 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_300px]">
+      <div className="flex flex-col items-start gap-4 sm:gap-6">
         <span className="-rotate-2 rounded-full border-2 border-ink bg-sun px-4 py-2 text-sm font-extrabold">
           New drop · {site.dropName}
         </span>
@@ -22,12 +22,12 @@ export function Hero() {
           <br />
           nonsense.
         </h1>
-        <p className="max-w-[30ch] text-xl leading-relaxed text-muted">{site.description}</p>
-        <div className="flex flex-wrap gap-3.5">
-          <Link href="/shop" className="pop rounded-full border-[2.5px] border-ink bg-ink px-7 py-4 text-[17px] font-extrabold text-cream">
+        <p className="max-w-[30ch] text-lg leading-relaxed text-muted sm:text-xl">{site.description}</p>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-3.5">
+          <Link href="/shop" className="pop rounded-full border-[2.5px] border-ink bg-ink px-3 py-3.5 text-center text-[15px] font-extrabold text-cream sm:px-7 sm:py-4 sm:text-[17px]">
             Shop the drop
           </Link>
-          <Link href="/#categories" className="pop rounded-full border-[2.5px] border-ink bg-paper px-7 py-4 text-[17px] font-extrabold">
+          <Link href="/#categories" className="pop rounded-full border-[2.5px] border-ink bg-paper px-3 py-3.5 text-center text-[15px] font-extrabold whitespace-nowrap sm:px-7 sm:py-4 sm:text-[17px]">
             Browse categories
           </Link>
         </div>
@@ -38,7 +38,7 @@ export function Hero() {
         </ul>
       </div>
 
-      <div className="relative p-3 sm:p-5">
+      <div className="relative hidden p-3 sm:block sm:p-5">
         <div className="doodle -rotate-2 border-[3px] border-ink bg-paper p-5 shadow-[10px_10px_0_#5C8A5A] sm:p-7">
           <Image
             src="/brand/logo.png"
@@ -74,8 +74,8 @@ export function Hero() {
 export function Marquee() {
   const text = site.marquee.map((m) => `${m} ✦ `).join("").repeat(2);
   return (
-    <div className="overflow-hidden bg-ink py-4 text-sun" aria-hidden="true">
-      <div className="animate-marquee flex w-max gap-10 font-display text-[26px] font-bold whitespace-nowrap">
+    <div className="overflow-hidden bg-ink py-2.5 text-sun sm:py-4" aria-hidden="true">
+      <div className="animate-marquee flex w-max gap-10 font-display text-[18px] font-bold whitespace-nowrap sm:text-[26px]">
         <span>{text}</span>
         <span>{text}</span>
       </div>

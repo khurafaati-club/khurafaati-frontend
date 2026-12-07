@@ -8,9 +8,9 @@ import { Icon, type IconName } from "./Icons";
 export function Perks() {
   return (
     <section className="mx-auto max-w-[1344px] px-4 pb-16 sm:px-8">
-      <ul className="grid gap-6 rounded-[28px] border-[2.5px] border-ink bg-paper p-7 sm:grid-cols-2 lg:grid-cols-4 lg:p-9">
+      <ul className="grid grid-cols-2 gap-5 rounded-[28px] border-[2.5px] border-ink bg-paper p-5 text-sm sm:gap-6 sm:p-7 sm:text-base lg:grid-cols-4 lg:p-9">
         {site.perks.map((p) => (
-          <li key={p.title} className="flex items-start gap-4">
+          <li key={p.title} className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <Icon name={p.icon as IconName} size={28} className="shrink-0" />
             <span className="flex flex-col gap-1">
               <strong>{p.title}</strong>
@@ -34,7 +34,7 @@ export function Newsletter() {
 
   return (
     <section id="club" className="mx-auto max-w-[1344px] scroll-mt-6 px-4 pb-20 sm:px-8">
-      <div className="grid items-center gap-8 rounded-[36px] border-[3px] border-ink bg-forest p-8 text-paper shadow-[10px_10px_0_#1F2233] sm:p-12 lg:grid-cols-[minmax(0,1fr)_520px]">
+      <div className="grid items-center gap-8 rounded-[36px] border-[3px] border-ink bg-forest p-6 text-paper shadow-[10px_10px_0_#1F2233] sm:p-12 lg:grid-cols-[minmax(0,1fr)_520px]">
         <div className="flex flex-col gap-3">
           <h2 className="font-display text-4xl leading-none font-bold sm:text-5xl">Join the Khurafaati Club</h2>
           <p className="text-lg">First dibs on new drops, restocks and members-only nonsense.</p>
@@ -77,8 +77,8 @@ const COLS = [
 export function Footer() {
   return (
     <footer className="border-t-[3px] border-ink bg-paper">
-      <div className="mx-auto grid max-w-[1344px] gap-10 px-4 py-14 sm:grid-cols-2 sm:px-8 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))]">
-        <div className="flex flex-col gap-3">
+      <div className="mx-auto grid max-w-[1344px] grid-cols-2 gap-8 px-4 py-10 sm:gap-10 sm:py-14 sm:px-8 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))]">
+        <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
           <span className="font-display text-3xl font-bold">Khurafaati</span>
           <span className="max-w-[32ch] leading-relaxed text-muted">
             Wear the nonsense. Tees, hoodies and sweatshirts with a mischievous streak.

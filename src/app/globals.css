@@ -39,6 +39,12 @@
   ::selection {
     background: var(--color-sun);
   }
+  /* Room for the product page's phone buy bar (ProductPurchase) so it never covers the footer */
+  @media (width < 40rem) {
+    body:has(#buy-bar) {
+      padding-bottom: 5rem;
+    }
+  }
 }
 
 @layer components {
