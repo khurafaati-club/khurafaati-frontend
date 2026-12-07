@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Theme 1 — Doodle Bazaar. Colours come from the Khurafaati logo. */
+@theme {
+  --color-ink: #1f2233;
+  --color-muted: #3a3e52;
+  --color-cream: #f4efe4;
+  --color-paper: #fbf8f1;
+  --color-sand: #e9e1cf;
+  --color-orange: #e8833a;
+  --color-blue: #2f6fb0;
+  --color-green: #5c8a5a;
+  --color-forest: #3f6b3e;
+  --color-sun: #f5c542;
+  --color-peach: #fce3cf;
+  --color-sky: #d6e4f5;
+  --color-mint: #dce9d6;
+
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+
+  --animate-marquee: marquee 28s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+  ::selection {
+    background: var(--color-sun);
+  }
+}
+
+@layer components {
+  /* Hand-drawn wobbly outline used on the hero logo card */
+  .doodle {
+    border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  }
+  /* Chunky "pop out" hover used on buttons */
+  .pop {
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .pop:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--color-ink);
+  }
+  .lift {
+    transition: transform 0.2s ease;
+  }
+  .lift:hover {
+    transform: translateY(-6px) rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+  }
+  .pop:hover,
+  .lift:hover {
+    transform: none;
+  }
+}
