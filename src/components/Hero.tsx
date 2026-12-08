@@ -38,7 +38,7 @@ export function Hero() {
         </ul>
       </div>
 
-      <div className="relative hidden p-3 sm:block sm:p-5">
+      <div className="relative p-3 sm:p-5">
         <div className="doodle -rotate-2 border-[3px] border-ink bg-paper p-5 shadow-[10px_10px_0_#5C8A5A] sm:p-7">
           <Image
             src="/brand/logo.png"
