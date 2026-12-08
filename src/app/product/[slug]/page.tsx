@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Garment } from "@/components/Garment";
 import { ProductCard } from "@/components/ProductCard";
+import { ProductImage } from "@/components/ProductImage";
 import { ProductPurchase } from "@/components/ProductPurchase";
 import { categoryLabel, CATEGORIES, formatPrice, getProduct, PRODUCTS } from "@/lib/products";
 
@@ -36,9 +36,14 @@ export default async function ProductPage(props: PageProps<"/product/[slug]">) {
           <span className="text-ink">{p.name}</span>
         </nav>
         <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-14">
-          <div className="grid aspect-square place-items-center rounded-[32px] border-[2.5px] border-ink p-10 lg:sticky lg:top-6" style={{ background: p.tint }}>
-            {/* Replace with real product photos when ready */}
-            <Garment kind={p.category} color={p.color} ink={p.ink} word={p.word} label={`${p.name}, ${p.colorName} ${cat.label}`} className="w-[78%]" />
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-[32px] border-[2.5px] border-ink p-10 lg:sticky lg:top-6" style={{ background: p.tint }}>
+            <ProductImage
+              product={p}
+              sizes="(width < 64rem) 100vw, 640px"
+              label={`${p.name}, ${p.colorName} ${cat.label}`}
+              garmentClassName="w-[78%]"
+              preload
+            />
           </div>
           <div className="flex flex-col gap-5">
             <span className="font-extrabold text-muted">

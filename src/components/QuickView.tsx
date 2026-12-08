@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cart } from "@/lib/cart";
 import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
-import { Garment } from "./Garment";
 import { Icon } from "./Icons";
+import { ProductImage } from "./ProductImage";
 import { SizePicker } from "./SizePicker";
 
 type Props = { product: Product | null; onClose: () => void };
@@ -41,8 +41,8 @@ function Body({ product: p, onDone }: { product: Product; onDone: () => void }) 
 
   return (
     <div className="relative grid md:grid-cols-2">
-      <div className="grid place-items-center p-10 md:min-h-[460px]" style={{ background: p.tint }}>
-        <Garment kind={p.category} color={p.color} ink={p.ink} word={p.word} label={p.name} className="w-full max-w-[320px]" />
+      <div className="relative grid min-h-[300px] place-items-center p-10 md:min-h-[460px]" style={{ background: p.tint }}>
+        <ProductImage product={p} sizes="(width < 48rem) 100vw, 460px" label={p.name} garmentClassName="w-full max-w-[320px]" />
       </div>
       <div className="flex flex-col gap-4 p-7 md:p-10">
         <span className="text-sm font-extrabold text-muted">
