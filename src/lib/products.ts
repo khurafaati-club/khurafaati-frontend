@@ -1,8 +1,8 @@
 /**
  * Product catalogue.
  *
- * DRAFT DATA — the names below were drafted from the product photos, and the
- * sizes are a guess. Check them before launch (or load products from Shopify /
+ * DRAFT DATA — the names below are drafts and the sizes are a guess. Check
+ * them before launch (or load products from Shopify /
  * your backend later). Leave `price` as null until you have real prices:
  * the site shows "Price TBA" for those products.
  */
@@ -51,6 +51,13 @@ export const PRODUCTS: Product[] = [
   { slug: "nap-mode", name: "Nap Mode", category: "tee", color: "#1A1A1A", colorName: "Black", image: "/products/nap-mode.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
   { slug: "flex-mode", name: "Flex Mode", category: "tee", color: "#D6C2A0", colorName: "Beige", image: "/products/flex-mode.jpg", tint: "#A8A59F", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
   { slug: "kuch-bhi-karu", name: "Kuch Bhi Karu", category: "tee", color: "#1A1A1A", colorName: "Black", image: "/products/kuch-bhi-karu.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
+  // Original designs; the photos are rendered mockups on a #F5F3EE backdrop
+  { slug: "thoda-khurafaati-hoodie", name: "Thoda Khurafaati", category: "hoodie", color: "#1E1F24", colorName: "Black", image: "/products/thoda-khurafaati-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
+  { slug: "aalsi-club-hoodie", name: "Aalsi Club", category: "hoodie", color: "#5B6638", colorName: "Olive", image: "/products/aalsi-club-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
+  { slug: "chai-over-everything-hoodie", name: "Chai > Everything", category: "hoodie", color: "#E4D8BF", colorName: "Oat", image: "/products/chai-over-everything-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
+  { slug: "jugaad-certified-sweatshirt", name: "Jugaad Certified", category: "sweatshirt", color: "#A9ABAF", colorName: "Grey Melange", image: "/products/jugaad-certified-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
+  { slug: "overthinker-pro-max-sweatshirt", name: "Overthinker Pro Max", category: "sweatshirt", color: "#24304D", colorName: "Navy", image: "/products/overthinker-pro-max-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
+  { slug: "pagalpanti-dept-sweatshirt", name: "Pagalpanti Dept.", category: "sweatshirt", color: "#D49B2C", colorName: "Mustard", image: "/products/pagalpanti-dept-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
 ];
 
 export const COLOURS = Array.from(
