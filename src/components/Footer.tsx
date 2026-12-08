@@ -69,9 +69,10 @@ export function Newsletter() {
 }
 
 const COLS = [
-  { title: "Shop", links: [["T-shirts", "/shop?category=tee"], ["Hoodies", "/shop?category=hoodie"], ["Sweatshirts", "/shop?category=sweatshirt"], ["Shop all", "/shop"]] },
-  { title: "Help", links: [["Size guide", "#"], ["Shipping", "#"], ["Returns & exchanges", "#"], ["Contact", "#"]] },
-  { title: "Company", links: [["Our story", "#"], ["Custom & bulk orders", "#"], ["Privacy", "#"], ["Terms", "#"]] },
+  { title: "Shop", links: [["T-shirts", "/shop?category=tee"], ["Hoodies", "/shop?category=hoodie"], ["Sweatshirts", "/shop?category=sweatshirt"], ["Shop all", "/shop"], ["Custom & bulk orders", "/bulk-orders"]] },
+  { title: "Help", links: [["Help centre & FAQs", "/help"], ["My account", "/account"], ["Track your order", "/track-order"], ["Size guide", "/size-guide"], ["Contact us", "/contact"]] },
+  { title: "Company", links: [["Our story", "/about"], ["The Khurafaati Club", "/club"], [`Instagram ${site.instagram.handle}`, site.instagram.url]] },
+  { title: "Policies", links: [["Shipping & delivery", "/policies/shipping"], ["Returns & exchanges", "/policies/returns"], ["Cancellations & refunds", "/policies/refunds"], ["Privacy policy", "/policies/privacy"], ["Terms of use", "/policies/terms"], ["Grievance redressal", "/contact#grievance"]] },
 ] as const;
 
 export function Footer() {
@@ -87,23 +88,33 @@ export function Footer() {
         {COLS.map((c) => (
           <nav key={c.title} aria-label={c.title} className="flex flex-col gap-3">
             <strong>{c.title}</strong>
-            {c.links.map(([label, href]) => (
-              <Link key={label} href={href} className="text-muted hover:text-ink">
-                {label}
-              </Link>
-            ))}
+            {c.links.map(([label, href]) =>
+              href.startsWith("http") ? (
+                <a key={label} href={href} className="text-muted hover:text-ink">
+                  {label}
+                </a>
+              ) : (
+                <Link key={label} href={href} className="text-muted hover:text-ink">
+                  {label}
+                </Link>
+              ),
+            )}
           </nav>
         ))}
-        <div className="flex flex-col gap-3">
-          <strong>Follow</strong>
-          <a href={site.instagram.url} className="text-muted hover:text-ink">
-            Instagram {site.instagram.handle}
-          </a>
-        </div>
       </div>
-      <div className="mx-auto flex max-w-[1344px] flex-wrap justify-between gap-3 border-t-2 border-sand px-4 py-6 text-sm text-muted sm:px-8">
-        <span>© Khurafaati</span>
-        <span>[Payment methods]</span>
+      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center justify-between gap-3 border-t-2 border-sand px-4 py-5 text-sm font-bold sm:px-8">
+        <span>We accept UPI · Cards · Netbanking · Wallets · Cash on delivery</span>
+        <span className="rounded-full border-2 border-ink px-3 py-0.5">Made in India</span>
+      </div>
+      <div className="bg-cream">
+        <div className="mx-auto flex max-w-[1344px] flex-col gap-1 px-4 py-5 text-[13px] text-muted sm:px-8">
+          <span>
+            © {site.business.legalName} · {site.business.address} · GSTIN {site.business.gstin}
+          </span>
+          <span>
+            Grievance officer: {site.grievance.name} · {site.grievance.email} · {site.grievance.phone}
+          </span>
+        </div>
       </div>
     </footer>
   );

@@ -77,14 +77,12 @@ export function CartView() {
               <span>Shipping</span>
               <span>Calculated at checkout</span>
             </div>
-            {/* TODO: connect checkout (Shopify Storefront API or Razorpay) */}
-            <button
-              type="button"
-              disabled
-              className="mt-2 min-h-[54px] cursor-not-allowed rounded-full border-[2.5px] border-ink bg-sun text-lg font-extrabold opacity-60"
+            <Link
+              href="/checkout"
+              className="pop mt-2 grid min-h-[54px] place-items-center rounded-full border-[2.5px] border-ink bg-sun text-lg font-extrabold"
             >
-              Checkout — coming soon
-            </button>
+              Checkout
+            </Link>
             <Link href="/shop" className="text-center font-bold underline">
               Keep shopping
             </Link>

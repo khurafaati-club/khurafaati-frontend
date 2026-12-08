@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
 import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
+import { useWishlist, wishlist } from "@/lib/wishlist";
 import { Icon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 import { SizeSheet } from "./SizeSheet";
@@ -18,7 +19,7 @@ type Props = {
 
 export function ProductCard({ product: p, onQuickView }: Props) {
   const [added, setAdded] = useState<Size | null>(null);
-  const [saved, setSaved] = useState(false);
+  const saved = useWishlist().includes(p.slug);
   const [picking, setPicking] = useState(false);
   const defaultSize = p.sizes.includes("M") ? "M" : p.sizes[0];
 
@@ -45,7 +46,7 @@ export function ProductCard({ product: p, onQuickView }: Props) {
         </span>
         <button
           type="button"
-          onClick={() => setSaved((s) => !s)}
+          onClick={() => wishlist.toggle(p.slug)}
           aria-pressed={saved}
           aria-label={`Save ${p.name} to wishlist`}
           className={`absolute top-1.5 right-1.5 grid size-10 place-items-center rounded-full border-[2.5px] border-ink sm:top-3 sm:right-3 sm:size-11 ${saved ? "bg-orange" : "bg-paper"}`}
