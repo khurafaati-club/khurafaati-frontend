@@ -64,13 +64,13 @@ function WishlistCard({ product: p }: { product: Product }) {
         <span className="text-xs text-muted sm:text-sm">
           {categoryLabel(p.category)} · {p.colorName}
         </span>
-        <div className="mt-auto flex gap-2 pt-2">
+        <div className="mt-auto flex flex-col gap-2 pt-2 sm:flex-row">
           <label>
             <span className="sr-only">Size for {p.name}</span>
             <select
               value={size}
               onChange={(e) => setSize(e.target.value as Size)}
-              className="min-h-10 rounded-xl border-[2.5px] border-ink bg-white px-1.5 text-sm font-bold sm:min-h-12 sm:px-2"
+              className="min-h-10 w-full rounded-xl border-[2.5px] border-ink bg-white px-1.5 text-sm font-bold sm:min-h-12 sm:w-auto sm:px-2"
             >
               {p.sizes.map((s) => (
                 <option key={s}>{s}</option>
@@ -83,7 +83,7 @@ function WishlistCard({ product: p }: { product: Product }) {
               cart.add(p.slug, size);
               wishlist.remove(p.slug);
             }}
-            className="pop min-h-10 flex-1 rounded-full border-[2.5px] border-ink bg-sun text-sm font-extrabold sm:min-h-12 sm:text-base"
+            className="pop min-h-10 flex-1 rounded-full border-[2.5px] border-ink bg-sun px-3 text-sm font-extrabold whitespace-nowrap sm:min-h-12 sm:text-base"
           >
             Move to cart
           </button>

@@ -17,7 +17,7 @@ export default function ContactPage() {
         <p className="mt-2 text-lg text-muted">Real humans, mild nonsense. We&apos;re around {contact.hours}.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <a href={contact.whatsappUrl} className="lift flex flex-col gap-1 rounded-3xl border-[2.5px] border-ink bg-mint p-6">
           <strong className="text-sm">WhatsApp · fastest</strong>
           <span className="font-display text-2xl font-bold break-words">{contact.whatsapp}</span>
