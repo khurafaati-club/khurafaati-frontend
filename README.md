@@ -22,28 +22,51 @@ Other scripts: `npm run build` (production build), `npm start` (serve the build)
 | Shop | `/shop` | Same grid; `?category=tee\|hoodie\|sweatshirt` and `?q=search` work |
 | Product | `/product/[slug]` | Size picker, quantity, add to cart, size guide, related products |
 | Cart | `/cart` | Change quantities, remove items, order summary |
+| Wishlist | `/wishlist` | Hearts on product cards save here (in the browser); move to cart |
+| Checkout | `/checkout` | Contact, address, delivery speed, UPI / card / netbanking / COD, summary. **Pay button is off until a backend is connected** |
+| Order confirmed | `/checkout/confirmed` | Preview with a sample order |
+| Login | `/login` | Phone + OTP flow. **Preview: codes aren't sent or checked yet** |
+| My orders | `/account`, `/account/orders/[id]` | Order list, details and tracking timeline. **Preview: sample orders** |
+| Exchange / return | `/account/orders/[id]/return` | Exchange size or refund, reason, free pickup. **Preview: requests aren't sent yet** |
+| Track order | `/track-order` | Order ID + phone, no login. **Preview: finds sample orders (try KH100231)** |
+| Help centre | `/help` | Quick fixes and searchable FAQs |
+| Contact | `/contact` | WhatsApp, email, a message form (opens the visitor's email app), business details, grievance officer |
+| Size guide | `/size-guide` | Charts per category, inches ↔ cm, how to measure |
+| Policies | `/policies/shipping`, `returns`, `refunds`, `privacy`, `terms` | Shared layout; numbers come from `site.policy` |
+| Our story | `/about` | Brand story, values, how a design happens |
+| The Club | `/club` | Membership perks and how it works |
+| Custom & bulk orders | `/bulk-orders` | Process, products, quote form (opens the visitor's email app) |
 
 Works on phone and PC: on large screens you get the hover **Shop** mega menu, search bar and filter sidebar; on phones a menu button, category tabs and a filters drawer.
 
+Pages marked **Preview** show their full UI with a notice on top; they go live when the backend (orders, accounts, payments) is connected.
+
 ```
 src/
-  app/            pages (layout, home, shop, product/[slug], cart, 404) + global styles
-  components/     Header, Hero, CategoryCards, ProductBrowser, ProductCard, QuickView, …
-  lib/products.ts product catalogue (DRAFT DATA)
-  lib/site.ts     site-wide copy: announcement, perks, Instagram, drop name
-  lib/cart.ts     cart stored in the browser (localStorage)
-public/brand/     logo + mascot
-public/products/  product photos, one per product (named after its slug)
+  app/                  pages + global styles
+  components/           Header, Footer, ProductCard, CheckoutView, PolicyLayout, OrderParts, …
+  lib/products.ts       product catalogue (DRAFT DATA)
+  lib/site.ts           site-wide copy, contact and business details, policy numbers
+  lib/size-chart.ts     size chart measurements (fill in)
+  lib/faqs.ts           help-centre FAQs
+  lib/sample-orders.ts  SAMPLE orders for the preview pages (delete once orders are live)
+  lib/cart.ts           cart stored in the browser (localStorage)
+  lib/wishlist.ts       wishlist stored in the browser (localStorage)
+public/brand/           logo + mascot
+public/products/        product photos, one per product (named after its slug)
 ```
 
 ## Before launch — replace the placeholders
 
 - [ ] **Products** (`src/lib/products.ts`): the names are drafts. Add real names, sizes, prices (`price: null` shows "Price TBA") and descriptions.
 - [ ] **Photos** (`public/products/`): each product's `image` is shown uncropped on a tile coloured `tint`; set `tint` to the photo's background colour. For a tidy grid, export every photo at the same size and backdrop (e.g. 1200×1500). A product without `image` shows a drawn garment (`components/Garment.tsx`).
-- [ ] **Copy** (`src/lib/site.ts`): every `[BRACKETED]` value — announcement, drop name, shipping, exchanges, payments, contact.
-- [ ] **Size guide & policy pages**: Privacy, Terms, Refund/Exchange, Shipping, Contact (payment gateways like Razorpay usually require these).
+- [ ] **Copy** (`src/lib/site.ts`): every `[BRACKETED]` value — announcement, drop name, contact (WhatsApp number and `wa.me` link, email, hours), legal name, address, GSTIN, grievance officer, and the policy numbers (delivery days, fees, exchange window, refund time).
+- [ ] **Bracketed text on pages**: search `src/app` for `[` — story, Club perks, bulk-order prices, policy details.
+- [ ] **Size chart** (`src/lib/size-chart.ts`): fill in the measurements; empty ones show as `[00]`.
+- [ ] **Privacy and Terms**: they are outlines. Have a lawyer complete and review them.
 - [ ] **Newsletter**: connect the club form in `components/Footer.tsx` to your email tool.
-- [ ] **Checkout**: the cart's checkout button is disabled until a backend is chosen — Shopify (Storefront API) or Razorpay + your own backend.
+- [ ] **Backend**: checkout, OTP login, orders, tracking and exchange requests need one — Shopify (Storefront API) or Razorpay + your own backend, an OTP provider (MSG91, Twilio…) and a courier (e.g. Shiprocket). Look for `TODO` comments, then delete `src/lib/sample-orders.ts` and the preview notices.
+- [ ] **Forms**: Contact and bulk-order forms open the visitor's email app; switch them to a form service or your backend if you prefer.
 - [ ] **Domain**: set `NEXT_PUBLIC_SITE_URL` to your live address (used for social share previews).
 
 ## Deploy

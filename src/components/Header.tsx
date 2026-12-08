@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { useCartCount } from "@/lib/cart";
 import { CATEGORIES, PRODUCTS } from "@/lib/products";
 import { site } from "@/lib/site";
+import { useWishlist } from "@/lib/wishlist";
 import { Garment } from "./Garment";
 import { Icon } from "./Icons";
 
@@ -14,7 +15,15 @@ const NAV = [
   { href: "/shop?category=tee", label: "T-shirts" },
   { href: "/shop?category=hoodie", label: "Hoodies" },
   { href: "/shop?category=sweatshirt", label: "Sweatshirts" },
-  { href: "/#club", label: "The Club" },
+  { href: "/club", label: "The Club" },
+];
+
+/** Phone menu only: on larger screens these sit in the header as icons or in the footer. */
+const MOBILE_EXTRA = [
+  { href: "/account", label: "My account" },
+  { href: "/wishlist", label: "Wishlist" },
+  { href: "/track-order", label: "Track an order" },
+  { href: "/help", label: "Help" },
 ];
 
 const FEATURE_COLOURS = { tee: "#E8833A", hoodie: "#2F6FB0", sweatshirt: "#5C8A5A" } as const;
@@ -22,6 +31,7 @@ const FEATURE_TINTS = { tee: "bg-peach", hoodie: "bg-sky", sweatshirt: "bg-mint"
 
 export function Header() {
   const count = useCartCount();
+  const saved = useWishlist().length;
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -36,7 +46,7 @@ export function Header() {
     <header className="relative z-30 bg-cream">
       <p className="bg-ink px-4 py-2.5 text-center text-sm font-bold text-cream">{site.announcement}</p>
 
-      <div className="mx-auto flex h-20 max-w-[1344px] items-center gap-3 px-4 sm:px-8 lg:gap-8">
+      <div className="mx-auto flex h-20 max-w-[1344px] items-center gap-3 px-4 sm:px-8 lg:gap-5">
         <button
           type="button"
           className="grid size-11 place-items-center rounded-full border-[2.5px] border-ink bg-paper lg:hidden"
@@ -64,7 +74,7 @@ export function Header() {
           <div className="group relative">
             <Link
               href="/shop"
-              className="flex min-h-11 items-center gap-1.5 rounded-full px-4 hover:bg-sand"
+              className="flex min-h-11 items-center gap-1.5 rounded-full px-3 whitespace-nowrap hover:bg-sand"
               aria-haspopup="true"
             >
               Shop <Icon name="chevron" size={16} />
@@ -90,21 +100,21 @@ export function Header() {
             </div>
           </div>
           {NAV.map((n) => (
-            <Link key={n.label} href={n.href} className="flex min-h-11 items-center rounded-full px-4 hover:bg-sand">
+            <Link key={n.label} href={n.href} className="flex min-h-11 items-center rounded-full px-3 whitespace-nowrap hover:bg-sand">
               {n.label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
           <form role="search" onSubmit={search} className="hidden xl:block">
-            <label className="flex h-12 w-64 items-center gap-2.5 rounded-full border-[2.5px] border-ink bg-paper px-4">
+            <label className="flex h-12 w-52 items-center gap-2.5 rounded-full border-[2.5px] border-ink bg-paper px-4">
               <Icon name="search" size={18} className="text-muted" />
               <span className="sr-only">Search products</span>
               <input
                 name="q"
                 type="search"
-                placeholder="Search tees, hoodies…"
+                placeholder="Search the shop"
                 className="w-full bg-transparent text-[15px] outline-none placeholder:text-muted"
               />
             </label>
@@ -115,6 +125,25 @@ export function Header() {
             className="hidden size-12 place-items-center rounded-full border-[2.5px] border-ink bg-paper sm:grid xl:hidden"
           >
             <Icon name="search" />
+          </Link>
+          <Link
+            href="/account"
+            aria-label="My account"
+            className="hidden size-12 place-items-center rounded-full border-[2.5px] border-ink bg-paper sm:grid lg:hidden xl:grid"
+          >
+            <Icon name="user" />
+          </Link>
+          <Link
+            href="/wishlist"
+            aria-label={`Wishlist, ${saved} ${saved === 1 ? "item" : "items"}`}
+            className="relative hidden size-12 place-items-center rounded-full border-[2.5px] border-ink bg-paper sm:grid"
+          >
+            <Icon name="heart" />
+            {saved ? (
+              <span aria-hidden="true" className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-sun px-1 text-[11px] font-extrabold">
+                {saved}
+              </span>
+            ) : null}
           </Link>
           <Link
             href="/cart"
@@ -148,6 +177,12 @@ export function Header() {
             {NAV.map((n) => (
               <Link key={n.label} href={n.href} onClick={() => setMenuOpen(false)} className="border-b-2 border-sand py-3">
                 {n.label}
+              </Link>
+            ))}
+            {MOBILE_EXTRA.map((n) => (
+              <Link key={n.label} href={n.href} onClick={() => setMenuOpen(false)} className="border-b-2 border-sand py-3 text-base font-bold">
+                {n.label}
+                {n.href === "/wishlist" && saved ? ` (${saved})` : ""}
               </Link>
             ))}
           </nav>

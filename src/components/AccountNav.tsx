@@ -1,0 +1,26 @@
+import Link from "next/link";
+
+const LINKS = [
+  { id: "orders", href: "/account", label: "My orders" },
+  { id: "wishlist", href: "/wishlist", label: "Wishlist" },
+  { id: "track", href: "/track-order", label: "Track an order" },
+  { id: "club", href: "/club", label: "Club points" },
+  { id: "help", href: "/help", label: "Help centre" },
+] as const;
+
+export function AccountNav({ active }: { active: (typeof LINKS)[number]["id"] }) {
+  return (
+    <nav aria-label="Account" className="flex flex-col gap-1 rounded-3xl border-[2.5px] border-ink bg-paper p-3 lg:sticky lg:top-6">
+      {LINKS.map((l) => (
+        <Link
+          key={l.id}
+          href={l.href}
+          aria-current={l.id === active ? "page" : undefined}
+          className={`rounded-2xl px-4 py-3 font-bold ${l.id === active ? "bg-ink text-cream" : "hover:bg-sand"}`}
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

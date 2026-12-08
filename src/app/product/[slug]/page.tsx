@@ -5,6 +5,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductPurchase } from "@/components/ProductPurchase";
 import { categoryLabel, CATEGORIES, formatPrice, getProduct, PRODUCTS } from "@/lib/products";
+import { site } from "@/lib/site";
+import { SIZE_CHART } from "@/lib/size-chart";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -56,12 +58,25 @@ export default async function ProductPage(props: PageProps<"/product/[slug]">) {
             <ProductPurchase product={p} />
             <details id="size-guide" className="rounded-3xl border-[2.5px] border-ink bg-paper p-5">
               <summary className="cursor-pointer font-display text-xl font-bold">Size guide</summary>
-              <p className="mt-3 text-muted">[Add a size chart — chest, length and sleeve for S to XXL.]</p>
+              <p className="mt-3 text-muted">
+                {SIZE_CHART[p.category].fit}{" "}
+                <Link href="/size-guide" className="font-bold text-ink underline">
+                  See the size chart
+                </Link>
+              </p>
             </details>
             <details className="rounded-3xl border-[2.5px] border-ink bg-paper p-5">
               <summary className="cursor-pointer font-display text-xl font-bold">Shipping & exchanges</summary>
-              <p className="mt-3 text-muted">[Delivery time, charges and your exchange policy.]</p>
+              <p className="mt-3 text-muted">
+                Ships within {site.policy.dispatchHours} hours. Free shipping above {site.policy.freeShippingAbove}. Free size exchange within {site.policy.exchangeDays} days of delivery.{" "}
+                <Link href="/policies/returns" className="font-bold text-ink underline">
+                  Returns &amp; exchanges
+                </Link>
+              </p>
             </details>
+            <p className="text-sm text-muted">
+              Country of origin: India · Marketed by {site.business.legalName}, {site.business.address}
+            </p>
           </div>
         </div>
       </section>
