@@ -1,18 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { Garment } from "./Garment";
 import { Star } from "./Icons";
-
-const PROMOS = [
-  { href: "/shop?category=hoodie", tint: "bg-sky", kind: "hoodie", color: "#2F6FB0", title: "Hoodie season is here", cta: "Shop hoodies →" },
-  { href: "/shop?category=tee", tint: "bg-peach", kind: "tee", color: "#E8833A", title: "Fresh doodle tees", cta: "Shop T-shirts →" },
-  { href: "/shop?category=sweatshirt", tint: "bg-mint", kind: "sweatshirt", color: "#5C8A5A", title: "Sweatshirt weather", cta: "Shop sweatshirts →" },
-] as const;
 
 export function Hero() {
   return (
-    <section className="mx-auto grid max-w-[1344px] items-center gap-10 px-4 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-16 lg:grid-cols-2 lg:gap-12 lg:pt-12 lg:pb-20 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_300px]">
+    <section className="mx-auto grid max-w-[1344px] items-center gap-10 px-4 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-16 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12 lg:pt-12 lg:pb-20">
       <div className="flex flex-col items-start gap-4 sm:gap-6">
         <span className="-rotate-2 rounded-full border-2 border-ink bg-sun px-4 py-2 text-sm font-extrabold">
           New drop · {site.dropName}
@@ -38,7 +31,7 @@ export function Hero() {
         </ul>
       </div>
 
-      <div className="relative p-3 sm:p-5">
+      <div className="relative mx-auto w-full max-w-[600px] p-3 sm:p-5">
         <div className="doodle -rotate-2 border-[3px] border-ink bg-paper p-5 shadow-[10px_10px_0_#5C8A5A] sm:p-7">
           <Image
             src="/brand/logo.png"
@@ -50,22 +43,6 @@ export function Hero() {
           />
         </div>
         <Star className="absolute -top-1 right-1 size-14 rotate-12 sm:size-16" />
-      </div>
-
-      <div className="hidden flex-col gap-5 xl:flex">
-        {PROMOS.map((p) => (
-          <Link
-            key={p.href}
-            href={p.href}
-            className={`lift grid grid-cols-[100px_1fr] items-center gap-3.5 rounded-3xl border-[2.5px] border-ink px-5 py-4 ${p.tint}`}
-          >
-            <Garment kind={p.kind} color={p.color} className="size-[100px]" />
-            <span className="flex flex-col gap-1.5">
-              <span className="font-display text-[22px] leading-tight font-bold">{p.title}</span>
-              <span className="text-[15px] font-extrabold">{p.cta}</span>
-            </span>
-          </Link>
-        ))}
       </div>
     </section>
   );
