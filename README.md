@@ -29,16 +29,17 @@ Works on phone and PC: on large screens you get the hover **Shop** mega menu, se
 src/
   app/            pages (layout, home, shop, product/[slug], cart, 404) + global styles
   components/     Header, Hero, CategoryCards, ProductBrowser, ProductCard, QuickView, …
-  lib/products.ts product catalogue (SAMPLE DATA)
+  lib/products.ts product catalogue (DRAFT DATA)
   lib/site.ts     site-wide copy: announcement, perks, Instagram, drop name
   lib/cart.ts     cart stored in the browser (localStorage)
 public/brand/     logo + mascot
+public/products/  product photos, one per product (named after its slug)
 ```
 
 ## Before launch — replace the placeholders
 
-- [ ] **Products** (`src/lib/products.ts`): real names, colours, sizes, prices (`price: null` shows "Price TBA") and descriptions.
-- [ ] **Photos**: products currently use drawn garments (`components/Garment.tsx`); swap in real photos with `next/image`.
+- [ ] **Products** (`src/lib/products.ts`): the names are drafts. Add real names, sizes, prices (`price: null` shows "Price TBA") and descriptions.
+- [ ] **Photos** (`public/products/`): each product's `image` is shown uncropped on a tile coloured `tint`; set `tint` to the photo's background colour. For a tidy grid, export every photo at the same size and backdrop (e.g. 1200×1500). A product without `image` shows a drawn garment (`components/Garment.tsx`).
 - [ ] **Copy** (`src/lib/site.ts`): every `[BRACKETED]` value — announcement, drop name, shipping, exchanges, payments, contact.
 - [ ] **Size guide & policy pages**: Privacy, Terms, Refund/Exchange, Shipping, Contact (payment gateways like Razorpay usually require these).
 - [ ] **Newsletter**: connect the club form in `components/Footer.tsx` to your email tool.

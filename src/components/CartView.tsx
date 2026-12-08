@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { cart, useCart } from "@/lib/cart";
 import { categoryLabel, formatPrice, getProduct } from "@/lib/products";
-import { Garment } from "./Garment";
 import { Icon } from "./Icons";
+import { ProductImage } from "./ProductImage";
 
 export function CartView() {
   const lines = useCart()
@@ -33,8 +33,8 @@ export function CartView() {
                 key={`${p!.slug}-${size}`}
                 className="grid grid-cols-[96px_1fr] gap-4 rounded-3xl border-[2.5px] border-ink bg-paper p-4 sm:grid-cols-[120px_1fr_auto] sm:items-center sm:gap-6"
               >
-                <Link href={`/product/${p!.slug}`} className="grid aspect-square place-items-center rounded-2xl border-2 border-ink" style={{ background: p!.tint }}>
-                  <Garment kind={p!.category} color={p!.color} ink={p!.ink} word={p!.word} className="w-[80%]" />
+                <Link href={`/product/${p!.slug}`} className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border-2 border-ink" style={{ background: p!.tint }}>
+                  <ProductImage product={p!} sizes="120px" garmentClassName="w-[80%]" />
                 </Link>
                 <div className="flex flex-col gap-1">
                   <Link href={`/product/${p!.slug}`} className="font-display text-xl font-semibold hover:underline">

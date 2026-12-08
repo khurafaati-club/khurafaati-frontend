@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
-import { Garment } from "./Garment";
 import { Icon } from "./Icons";
+import { ProductImage } from "./ProductImage";
 import { SizePicker } from "./SizePicker";
 
 type Props = { product: Product; onPick: (size: Size) => void; onClose: () => void };
@@ -33,8 +33,8 @@ export function SizeSheet({ product: p, onPick, onClose }: Props) {
     >
       <div aria-hidden="true" className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-sand" />
       <div className="flex items-center gap-3">
-        <div className="grid size-16 shrink-0 place-items-center rounded-2xl border-2 border-ink" style={{ background: p.tint }}>
-          <Garment kind={p.category} color={p.color} ink={p.ink} word={p.word} className="w-[82%]" />
+        <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-ink" style={{ background: p.tint }}>
+          <ProductImage product={p} sizes="64px" garmentClassName="w-[82%]" />
         </div>
         <div className="flex min-w-0 grow flex-col">
           <span className="truncate font-display text-xl leading-tight font-semibold">{p.name}</span>

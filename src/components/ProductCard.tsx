@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
 import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
-import { Garment } from "./Garment";
 import { Icon } from "./Icons";
+import { ProductImage } from "./ProductImage";
 import { SizeSheet } from "./SizeSheet";
 
 /** Below Tailwind's `sm` breakpoint: phones pick a size in a sheet instead of getting the default. */
@@ -31,8 +31,13 @@ export function ProductCard({ product: p, onQuickView }: Props) {
   return (
     <article className="group lift flex flex-col overflow-hidden rounded-[20px] border-[2.5px] border-ink bg-paper sm:rounded-3xl">
       <div className="relative border-b-[2.5px] border-ink" style={{ background: p.tint }}>
-        <Link href={`/product/${p.slug}`} className="grid aspect-square place-items-center p-2.5 sm:p-6">
-          <Garment kind={p.category} color={p.color} ink={p.ink} word={p.word} label={`${p.name}, ${p.colorName} ${categoryLabel(p.category)}`} className="w-[88%] sm:w-[72%]" />
+        <Link href={`/product/${p.slug}`} className="relative grid aspect-square place-items-center p-2.5 sm:p-6">
+          <ProductImage
+            product={p}
+            sizes="(width < 80rem) 50vw, 340px"
+            label={`${p.name}, ${p.colorName} ${categoryLabel(p.category)}`}
+            garmentClassName="w-[88%] sm:w-[72%]"
+          />
         </Link>
         <span className="pointer-events-none absolute top-2 left-2 rounded-full border-2 border-ink bg-cream px-2 py-0.5 text-[11px] font-extrabold sm:top-3.5 sm:left-3.5 sm:px-2.5 sm:py-1 sm:text-xs">
           {p.isNew ? "New · " : ""}
