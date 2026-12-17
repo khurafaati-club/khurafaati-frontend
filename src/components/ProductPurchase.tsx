@@ -25,6 +25,8 @@ export function ProductPurchase({ product: p }: { product: Product }) {
     return () => io.disconnect();
   }, []);
 
+  const soldOut = p.inStock.length === 0;
+
   function add() {
     if (!size) {
       setNeedSize(true);
@@ -49,7 +51,7 @@ export function ProductPurchase({ product: p }: { product: Product }) {
       <div ref={sizesRef} className="flex flex-col gap-3">
         <span className="font-extrabold">Pick a size</span>
         <SizePicker
-          available={p.sizes}
+          available={p.inStock}
           value={size}
           onChange={(s) => {
             setSize(s);
@@ -80,9 +82,10 @@ export function ProductPurchase({ product: p }: { product: Product }) {
         <button
           type="button"
           onClick={add}
-          className="pop min-h-[54px] flex-1 rounded-full border-[2.5px] border-ink bg-sun px-8 text-lg font-extrabold"
+          disabled={soldOut}
+          className="pop min-h-[54px] flex-1 rounded-full border-[2.5px] border-ink bg-sun px-8 text-lg font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Add to cart{size ? ` · size ${size}` : ""}
+          {soldOut ? "Sold out" : `Add to cart${size ? ` · size ${size}` : ""}`}
         </button>
       </div>
       {added ? (
@@ -111,8 +114,13 @@ export function ProductPurchase({ product: p }: { product: Product }) {
             View cart →
           </Link>
         ) : (
-          <button type="button" onClick={addFromBar} className="pop min-h-12 shrink-0 rounded-full border-[2.5px] border-ink bg-sun px-5 font-extrabold">
-            {size ? "Add to cart" : "Choose size"}
+          <button
+            type="button"
+            onClick={addFromBar}
+            disabled={soldOut}
+            className="pop min-h-12 shrink-0 rounded-full border-[2.5px] border-ink bg-sun px-5 font-extrabold disabled:opacity-50"
+          >
+            {soldOut ? "Sold out" : size ? "Add to cart" : "Choose size"}
           </button>
         )}
       </div>

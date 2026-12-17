@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BulkQuoteForm } from "@/components/BulkQuoteForm";
 import { ProductImage } from "@/components/ProductImage";
-import { getProduct } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { ui } from "@/lib/ui";
 
@@ -24,7 +24,8 @@ const MAKE = [
   { slug: "jugaad-certified-sweatshirt", title: "Sweatshirts", text: "From ₹[X] a piece · crew neck" },
 ];
 
-export default function BulkOrdersPage() {
+export default async function BulkOrdersPage() {
+  const catalog = await getCatalog();
   return (
     <>
       <section className="border-b-[2.5px] border-ink bg-peach">
@@ -68,7 +69,7 @@ export default function BulkOrdersPage() {
           <h2 className={`${ui.h2} mb-5`}>What we can make</h2>
           <div className="grid gap-5 md:grid-cols-3">
             {MAKE.map((m) => {
-              const p = getProduct(m.slug);
+              const p = catalog.find((x) => x.slug === m.slug);
               return (
                 <div key={m.title} className={`${ui.card} overflow-hidden`}>
                   {p ? (

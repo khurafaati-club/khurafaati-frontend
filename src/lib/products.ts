@@ -1,10 +1,6 @@
 /**
- * Product catalogue.
- *
- * DRAFT DATA — the names below are drafts and the sizes are a guess. Check
- * them before launch (or load products from Shopify /
- * your backend later). Leave `price` as null until you have real prices:
- * the site shows "Price TBA" for those products.
+ * Product types and helpers. The products themselves come from the backend's
+ * catalogue API (see catalog.ts); builtin-catalog.ts is the fallback until it's connected.
  */
 
 export type Category = "tee" | "hoodie" | "sweatshirt";
@@ -25,7 +21,10 @@ export type Product = {
   tint: string;
   /** Short word printed on the drawn garment */
   word?: string;
+  /** Every size the product is made in */
   sizes: Size[];
+  /** The sizes that can be bought right now */
+  inStock: Size[];
   /** Price in rupees; null until set */
   price: number | null;
   description: string;
@@ -40,32 +39,9 @@ export const CATEGORIES: { id: Category; label: string; plural: string; blurb: s
   { id: "sweatshirt", label: "Sweatshirt", plural: "Sweatshirts", blurb: "Crewnecks for the in-between weather." },
 ];
 
-const DESCRIPTION = "[Product description — fabric, GSM, fit and print method.]";
-
-export const PRODUCTS: Product[] = [
-  { slug: "wtf-squad", name: "WTF Squad", category: "tee", color: "#4B4F57", colorName: "Charcoal", image: "/products/wtf-squad.jpg", tint: "#F9F9F9", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "khurafaati-signature-hoodie", name: "Khurafaati Signature Hoodie", category: "hoodie", color: "#1A1A1A", colorName: "Black", image: "/products/khurafaati-signature-hoodie.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "little-warrior", name: "Little Warrior", category: "tee", color: "#EE6B1E", colorName: "Orange", image: "/products/little-warrior.jpg", tint: "#FEFEFE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "power-up", name: "Power Up", category: "tee", color: "#EE6B1E", colorName: "Orange", image: "/products/power-up.jpg", tint: "#F2F2F2", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "hey-duck", name: "Hey Duck", category: "tee", color: "#4A3B30", colorName: "Brown", image: "/products/hey-duck.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "nap-mode", name: "Nap Mode", category: "tee", color: "#1A1A1A", colorName: "Black", image: "/products/nap-mode.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "flex-mode", name: "Flex Mode", category: "tee", color: "#D6C2A0", colorName: "Beige", image: "/products/flex-mode.jpg", tint: "#A8A59F", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  { slug: "kuch-bhi-karu", name: "Kuch Bhi Karu", category: "tee", color: "#1A1A1A", colorName: "Black", image: "/products/kuch-bhi-karu.jpg", tint: "#FFFFFF", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION },
-  // Original designs; the photos are rendered mockups on a #F5F3EE backdrop
-  { slug: "thoda-khurafaati-hoodie", name: "Thoda Khurafaati", category: "hoodie", color: "#1E1F24", colorName: "Black", image: "/products/thoda-khurafaati-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-  { slug: "aalsi-club-hoodie", name: "Aalsi Club", category: "hoodie", color: "#5B6638", colorName: "Olive", image: "/products/aalsi-club-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-  { slug: "chai-over-everything-hoodie", name: "Chai > Everything", category: "hoodie", color: "#E4D8BF", colorName: "Oat", image: "/products/chai-over-everything-hoodie.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-  { slug: "jugaad-certified-sweatshirt", name: "Jugaad Certified", category: "sweatshirt", color: "#A9ABAF", colorName: "Grey Melange", image: "/products/jugaad-certified-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-  { slug: "overthinker-pro-max-sweatshirt", name: "Overthinker Pro Max", category: "sweatshirt", color: "#24304D", colorName: "Navy", image: "/products/overthinker-pro-max-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-  { slug: "pagalpanti-dept-sweatshirt", name: "Pagalpanti Dept.", category: "sweatshirt", color: "#D49B2C", colorName: "Mustard", image: "/products/pagalpanti-dept-sweatshirt.jpg", tint: "#F5F3EE", sizes: ["S", "M", "L", "XL", "XXL"], price: null, description: DESCRIPTION, isNew: true },
-];
-
-export const COLOURS = Array.from(
-  new Map(PRODUCTS.map((p) => [p.colorName, p.color])).entries(),
-).map(([name, hex]) => ({ name, hex }));
-
-export function getProduct(slug: string) {
-  return PRODUCTS.find((p) => p.slug === slug);
+/** The size to offer first: M when it's in stock, else the first in-stock size; none when sold out. */
+export function defaultSize(p: Product): Size | undefined {
+  return p.inStock.includes("M") ? "M" : p.inStock[0];
 }
 
 export function categoryLabel(c: Category) {

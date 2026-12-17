@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { cart, useCart } from "@/lib/cart";
-import { categoryLabel, formatPrice, getProduct } from "@/lib/products";
+import { categoryLabel, formatPrice } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { Icon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 
 export function CartView() {
+  const { getProduct } = useCatalog();
   const lines = useCart()
     .map((l) => ({ ...l, product: getProduct(l.slug) }))
     .filter((l) => l.product);

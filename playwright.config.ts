@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // 3100 so the tests never collide with `npm run dev` on 3000.
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
+const MOCK_API = "http://localhost:4100";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -20,11 +21,20 @@ export default defineConfig({
     // 360px wide: the narrowest common Android phone in India.
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 360, height: 800 } } },
   ],
-  // The production build, as customers get it: run `npm run build` first.
-  webServer: {
-    command: `npm run start -- --port ${PORT}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  // The production build, as customers get it, reading products from the mock catalogue API.
+  // Build it first with `npm run build:e2e`, which fetches from the same mock.
+  webServer: [
+    {
+      command: `node e2e/mock-api.ts`,
+      url: `${MOCK_API}/products`,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npm run start -- --port ${PORT}`,
+      url: baseURL,
+      env: { CATALOG_API_URL: MOCK_API },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });

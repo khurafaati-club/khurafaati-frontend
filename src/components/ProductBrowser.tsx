@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ALL_SIZES, CATEGORIES, COLOURS, PRODUCTS, type Category, type Product, type Size } from "@/lib/products";
+import { ALL_SIZES, CATEGORIES, type Category, type Product, type Size } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { Icon } from "./Icons";
 import { ProductCard } from "./ProductCard";
 import { QuickView } from "./QuickView";
@@ -41,6 +42,7 @@ function sortProducts(list: Product[], sort: Sort) {
 }
 
 export function ProductBrowser({ title, id, initialCategory = "all", initialQuery = "", category, onCategoryChange, breadcrumb }: Props) {
+  const { products, colours: allColours } = useCatalog();
   const [localCat, setLocalCat] = useState<CatFilter>(initialCategory);
   const cat = category ?? localCat;
   const Heading = breadcrumb ? "h1" : "h2";
@@ -53,15 +55,15 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = PRODUCTS.filter(
+    const list = products.filter(
       (p) =>
         (cat === "all" || p.category === cat) &&
-        (sizes.length === 0 || sizes.some((s) => p.sizes.includes(s))) &&
+        (sizes.length === 0 || sizes.some((s) => p.inStock.includes(s))) &&
         (colours.length === 0 || colours.includes(p.colorName)) &&
         (!q || `${p.name} ${p.colorName} ${p.category}`.toLowerCase().includes(q)),
     );
     return sortProducts(list, sort);
-  }, [cat, sizes, colours, sort, query]);
+  }, [products, cat, sizes, colours, sort, query]);
 
   function pickCategory(next: CatFilter) {
     if (onCategoryChange) onCategoryChange(next);
@@ -77,7 +79,7 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
         <legend className="mb-3 font-display text-lg font-bold">Category</legend>
         <div className="flex flex-col">
           {TABS.map((t) => {
-            const n = t.id === "all" ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === t.id).length;
+            const n = t.id === "all" ? products.length : products.filter((p) => p.category === t.id).length;
             return (
               <label key={t.id} className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
                 <span className="flex items-center gap-2.5">
@@ -117,7 +119,7 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
       <fieldset>
         <legend className="mb-3 font-display text-lg font-bold">Colour</legend>
         <div className="flex flex-wrap gap-2.5">
-          {COLOURS.map((c) => (
+          {allColours.map((c) => (
             <button
               key={c.name}
               type="button"

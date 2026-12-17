@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useCartCount } from "@/lib/cart";
-import { CATEGORIES, PRODUCTS } from "@/lib/products";
+import { CATEGORIES } from "@/lib/products";
 import { site } from "@/lib/site";
 import { useWishlist } from "@/lib/wishlist";
+import { useCatalog } from "./CatalogProvider";
 import { Garment } from "./Garment";
 import { Icon } from "./Icons";
 
@@ -31,6 +32,7 @@ const FEATURE_TINTS = { tee: "bg-peach", hoodie: "bg-sky", sweatshirt: "bg-mint"
 
 export function Header() {
   const count = useCartCount();
+  const { products } = useCatalog();
   const saved = useWishlist().length;
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -92,7 +94,7 @@ export function Header() {
                     <span className="font-display text-xl font-bold">{c.plural}</span>
                     <span className="text-sm leading-snug text-muted">{c.blurb}</span>
                     <span className="text-sm font-extrabold">
-                      {PRODUCTS.filter((p) => p.category === c.id).length} styles →
+                      {products.filter((p) => p.category === c.id).length} styles →
                     </span>
                   </Link>
                 ))}

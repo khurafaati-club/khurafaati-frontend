@@ -57,7 +57,7 @@ export function SizeSheet({ product: p, onPick, onClose }: Props) {
           Size guide
         </Link>
       </div>
-      <SizePicker available={p.sizes} value={size} onChange={setSize} name={`sheet-size-${p.slug}`} />
+      <SizePicker available={p.inStock} value={size} onChange={setSize} name={`sheet-size-${p.slug}`} />
       <button
         type="button"
         disabled={!size}
