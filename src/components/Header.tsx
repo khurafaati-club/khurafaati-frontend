@@ -147,6 +147,7 @@ export function Header() {
           </Link>
           <Link
             href="/cart"
+            aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
             className="pop flex h-12 items-center gap-2 rounded-full border-[2.5px] border-ink bg-orange px-4 font-extrabold sm:px-5"
           >
             <Icon name="bag" />

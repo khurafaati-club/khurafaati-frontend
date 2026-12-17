@@ -41,7 +41,7 @@ export function OrderItem({ slug, size, qty, children, thumb = 72 }: { slug: str
 export function OrderTimeline({ order }: { order: SampleOrder }) {
   const current = STEPS.findIndex((s) => s.id === order.step);
   return (
-    <ol className="flex flex-col">
+    <ol aria-label="Order progress" className="flex flex-col">
       {STEPS.map((s, i) => {
         const done = i < current || (i === current && order.step === "delivered");
         const now = i === current && !done;

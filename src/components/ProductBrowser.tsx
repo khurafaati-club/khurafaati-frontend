@@ -43,6 +43,7 @@ function sortProducts(list: Product[], sort: Sort) {
 export function ProductBrowser({ title, id, initialCategory = "all", initialQuery = "", category, onCategoryChange, breadcrumb }: Props) {
   const [localCat, setLocalCat] = useState<CatFilter>(initialCategory);
   const cat = category ?? localCat;
+  const Heading = breadcrumb ? "h1" : "h2";
   const [sizes, setSizes] = useState<Size[]>([]);
   const [colours, setColours] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>("featured");
@@ -151,7 +152,8 @@ export function ProductBrowser({ title, id, initialCategory = "all", initialQuer
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-7 sm:gap-5">
         <div className="flex flex-col gap-2">
           {breadcrumb ? <span className="text-sm text-muted">Home / Shop</span> : null}
-          <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{title}</h2>
+          {/* On the shop page (the one with the breadcrumb) this is the page's title; on the home page, a section. */}
+          <Heading className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{title}</Heading>
           {query ? (
             <p className="text-muted">
               Results for “<strong className="text-ink">{query}</strong>”
