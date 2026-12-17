@@ -1,0 +1,82 @@
+# Tech stack decisions
+
+**Status:** Accepted · **Decided:** 17 Dec 2026 · **Owner:** Gaurav Upadhyay
+
+This is the agreed stack for the Khurafaati store. Build new work against it.
+When a situation calls for something different, change this file first, in the same PR as the work: update the decision and add a line to the [change log](#change-log) with the date and the reason.
+
+## Principles
+
+1. **Browsing is served from the CDN.** Most traffic is people looking at products. Those pages come cached from the edge, so traffic spikes barely reach our servers.
+2. **The money path is small and correct.** Cart, stock, payment and orders run through one backend and one Postgres database. Every step is atomic, a payment is never recorded twice, and payment notifications are verified.
+3. **Slow work runs in the background.** WhatsApp messages, invoices and courier bookings go through a queue that retries, so a slow outside service never slows checkout.
+
+## Decisions
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | Next.js 16 (this repo) | Fast cached pages; dynamic parts stream in |
+| Frontend hosting | Vercel Pro, server functions in Mumbai (`bom1`) | Made for Next.js; no servers to manage |
+| Backend API | Node + TypeScript, NestJS (on Fastify), Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
+| Database | Cloud SQL PostgreSQL, high availability, private IP only | Transactions for money and stock, SQL for reports |
+| Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |
+| Cache & rate limits | Memorystore (Redis/Valkey) | Stock counters on drop day, OTP and API rate limits |
+| Background jobs | Pub/Sub + Cloud Tasks + Cloud Scheduler | Retries and rate control for outside services |
+| Login | Firebase Auth phone OTP, India-only SMS, App Check | OTP without building SMS infrastructure; built-in abuse protection |
+| Payments | Razorpay hosted checkout | Card data never reaches our servers; UPI, cards, netbanking |
+| Shipping | Shiprocket | Courier booking, tracking updates, COD settlements |
+| Messages | WhatsApp Business API through a provider; email through Resend or SES | Order updates |
+| Admin panel | Separate Next.js app on an admin subdomain, behind Identity-Aware Proxy | Only staff Google accounts can even open it |
+| Protection at the edge | Load balancer + Cloud Armor in front of the API | Firewall, DDoS protection, rate limits |
+| Monitoring | Sentry + Cloud Logging/Monitoring, uptime alerts | We hear about problems before customers do |
+| Infrastructure & deploys | Terraform; separate dev, staging and prod projects; GitHub Actions | Repeatable setup; no Google keys stored in GitHub |
+
+All GCP resources live in `asia-south1` (Mumbai).
+
+## Rules that follow from these decisions
+
+- **Production database** runs on a dedicated-core Cloud SQL instance (start at 2 vCPU) with high availability. Shared-core sizes (`db-f1-micro`, `db-g1-small`) are for dev and staging only; they are outside Cloud SQL's uptime guarantee.
+- **The backend is its own service**, separate from this frontend. Payment secrets and webhooks never live in the frontend.
+- **Prices, discounts, stock and totals are calculated on the server.** Never trust values sent by the browser.
+- **Payments:** verify Razorpay signatures and webhooks. Every request that creates an order carries an idempotency key, so a double tap never creates two orders.
+- **Stock** is reserved in one atomic step (`UPDATE skus SET stock = stock - 1 WHERE id = $1 AND stock > 0`), held for about 10 minutes during payment, and released when payment fails or times out.
+- **Cloud Run:** the API keeps at least one instance running, so checkout never waits for a cold start. Maximum instances are capped to fit the database's connection limit.
+- **API traffic only through the load balancer** (Cloud Run ingress: internal + load balancer), so nothing bypasses Cloud Armor.
+- **Access:** database on private IP only, each service account gets only the permissions it needs, all keys in Secret Manager.
+- **OTP abuse:** India-only SMS, App Check, and limits per phone number and per IP address.
+- **Admin:** behind Identity-Aware Proxy with 2-step verification; every admin action is logged.
+- **Backups:** point-in-time recovery on, and a restore tested before launch.
+- **Privacy:** consent, deletion requests and breach reporting handled as India's DPDP Act requires.
+- **Frontend ↔ backend:** the backend publishes an OpenAPI spec and the frontend uses a typed client generated from it.
+
+## Frontend hosting fallback
+
+If everything has to live in GCP, the frontend moves to Cloud Run behind a global load balancer with Cloud CDN. That also needs a shared Redis cache handler for Next.js; without it, a cache refresh reaches only one server and customers see different versions of a page.
+
+## Build order
+
+1. **Foundation:** GCP projects, Terraform, CI/CD, Cloud SQL, staging environment.
+2. **Catalogue and stock:** admin can add products and sizes; the site reads real data.
+3. **Money path:** cart, checkout, Razorpay, order, with automated tests.
+4. **Accounts:** OTP login, account page, order history.
+5. **Shipping and messages:** Shiprocket booking, order tracking, WhatsApp notifications.
+6. **After-sales and loyalty:** returns, exchanges, club points.
+7. **Launch:** k6 load test simulating a drop, security review, go live.
+
+## When to revisit
+
+| Signal | Likely change |
+|---|---|
+| Database CPU above ~60% at peak, or slow queries | Read replica for reads and reports; later AlloyDB |
+| Catalogue grows past a few hundred products, or search feels weak | Dedicated search (Typesense, Meilisearch or Algolia) |
+| Drops sell out in seconds with large crowds | Waiting room in front of checkout |
+| Everything must run in GCP | Frontend hosting fallback above |
+| Razorpay outages cost sales | Second payment gateway as a fallback |
+| Mobile app planned | Same API, with versioning |
+| One module gets heavy (e.g. marketplace stock sync) | Split it into its own service; Go is fine there |
+
+## Change log
+
+| Date | Change | Why |
+|---|---|---|
+| 2026-12-17 | Initial decisions | Planning the production backend and launch |
