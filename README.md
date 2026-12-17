@@ -13,7 +13,24 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Other scripts: `npm run build` (production build), `npm start` (serve the build), `npm run lint`.
+Other scripts: `npm run build` (production build), `npm start` (serve the build), `npm run lint`, `npm run typecheck`.
+
+## Tests
+
+Playwright smoke tests in `e2e/` run against the production build, on a laptop (1440px) and a 360px phone:
+
+- every page loads with no errors, has a title (`h1`) and doesn't scroll sideways
+- unknown pages, products and orders show the not-found page
+- size → add to cart → cart → checkout, quantity, removing items, adding from the shop grid (phones get the size sheet), wishlist → cart
+- the Shop menu and search on laptops, the menu on phones
+- order tracking and the OTP login screens
+
+```bash
+npm run build
+npm run test:e2e        # or test:e2e:ui to watch them run
+```
+
+CI runs lint, type check, build and these tests on every pull request.
 
 ## What's in it
 
