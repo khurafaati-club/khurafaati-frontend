@@ -17,7 +17,7 @@ When a situation calls for something different, change this file first, in the s
 |---|---|---|
 | Frontend | Next.js 16 (this repo) | Fast cached pages; dynamic parts stream in |
 | Frontend hosting | Vercel Pro, server functions in Mumbai (`bom1`) | Made for Next.js; no servers to manage |
-| Backend API | Node + TypeScript, NestJS (on Fastify), Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
+| Backend API | Node + TypeScript, NestJS 12 on its Node adapter, Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
 | Database | Cloud SQL PostgreSQL, high availability, private IP only | Transactions for money and stock, SQL for reports |
 | Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |
 | Cache & rate limits | Memorystore (Redis/Valkey) | Stock counters on drop day, OTP and API rate limits |
@@ -80,3 +80,4 @@ If everything has to live in GCP, the frontend moves to Cloud Run behind a globa
 | Date | Change | Why |
 |---|---|---|
 | 2026-12-17 | Initial decisions | Planning the production backend and launch |
+| 2026-12-17 | NestJS on its Node adapter instead of Fastify | Nest 12 recommends it: about 5% faster than Fastify, and the default from Nest 13 |
