@@ -4,6 +4,7 @@ Storefront for **Khurafaati — Wear the nonsense.** T-shirts, hoodies and sweat
 Design: Theme 1 "Doodle Bazaar" (cream paper, hand-drawn borders, Fredoka + Nunito, colours from the logo).
 
 Built with Next.js 16 (App Router, TypeScript) and Tailwind CSS 4.
+The agreed stack for the whole store (backend, database, hosting, security) is in [docs/tech-stack.md](docs/tech-stack.md).
 
 ## Run it locally
 
