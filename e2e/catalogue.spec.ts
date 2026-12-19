@@ -37,3 +37,29 @@ test("filtering by size only shows products with that size in stock", async ({ p
   await expect(page.getByRole("link", { name: "WTF Squad", exact: true })).toBeHidden();
   await expect(page.getByRole("link", { name: "Hey Duck", exact: true })).toBeVisible();
 });
+
+test.describe("photos uploaded in the admin", () => {
+  const optimise = (url: string) => `/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
+  const notAllowed = /"url" parameter is not allowed/;
+
+  test("the shop may show photos from the media buckets", async ({ request }) => {
+    for (const env of ["dev", "staging", "prod"]) {
+      const res = await request.get(
+        optimise(`https://storage.googleapis.com/khurafaati-${env}-media/products/x.jpg`),
+      );
+      expect(await res.text(), env).not.toMatch(notAllowed);
+    }
+  });
+
+  test("but not from anywhere else", async ({ request }) => {
+    for (const url of [
+      "https://storage.googleapis.com/someone-elses-bucket/products/x.jpg",
+      "https://storage.googleapis.com/khurafaati-prod-media/private/x.jpg",
+      "https://evil.example.com/khurafaati-prod-media/products/x.jpg",
+    ]) {
+      const res = await request.get(optimise(url));
+      expect(res.status(), url).toBe(400);
+      expect(await res.text(), url).toMatch(notAllowed);
+    }
+  });
+});
