@@ -16,7 +16,7 @@ When a situation calls for something different, change this file first, in the s
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | Next.js 16 (this repo) | Fast cached pages; dynamic parts stream in |
-| Frontend hosting | Vercel Pro, server functions in Mumbai (`bom1`) | Made for Next.js; no servers to manage |
+| Frontend hosting | **Until launch:** Vercel, where `khurafaati-frontend.vercel.app` is the staging shop, reading the staging API. **From launch:** Cloud Run in Mumbai behind a global load balancer with Cloud CDN, on our own domain ([details](#frontend-hosting-from-launch)) | Vercel keeps things simple while we build; at launch everything runs in one GCP account: one bill, one console, one set of logs |
 | Backend API | Node + TypeScript, NestJS 12 on its Node adapter, Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
 | Database | Cloud SQL PostgreSQL, high availability, private IP only | Transactions for money and stock, SQL for reports |
 | Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |
@@ -49,9 +49,17 @@ All GCP resources live in `asia-south1` (Mumbai).
 - **Privacy:** consent, deletion requests and breach reporting handled as India's DPDP Act requires.
 - **Frontend ↔ backend:** the backend publishes an OpenAPI spec and the frontend uses a typed client generated from it.
 
-## Frontend hosting fallback
+## Frontend hosting from launch
 
-If everything has to live in GCP, the frontend moves to Cloud Run behind a global load balancer with Cloud CDN. That also needs a shared Redis cache handler for Next.js; without it, a cache refresh reaches only one server and customers see different versions of a page.
+Until launch, the shop stays on Vercel and its main address is the **staging** shop (`CATALOG_API_URL` points at the staging API for both Production and Preview deployments). It never takes real orders, so no Vercel Pro plan is needed.
+
+Before launch, the shop moves to GCP, in each environment's project like the API and admin:
+
+- A Cloud Run service `web` in Mumbai, built from this repo as a standalone Next.js image, deployed by GitHub Actions like the backend and admin. In prod, at least one instance always runs.
+- A global HTTPS load balancer with Cloud CDN and Cloud Armor in front, a Google-managed certificate for our own domain, and Cloud Run accepting traffic only from the load balancer.
+- A shared cache handler for Next.js on Memorystore. Without it, each instance keeps its own cache, a refresh reaches only one of them, and customers see different versions of a page.
+- PR previews as tagged Cloud Run revisions that get no traffic (`--tag pr-<n> --no-traffic`), in the staging project.
+- Image optimisation runs on our instances (sharp); the CDN caches the results.
 
 ## Build order
 
@@ -61,7 +69,7 @@ If everything has to live in GCP, the frontend moves to Cloud Run behind a globa
 4. **Accounts:** OTP login, account page, order history.
 5. **Shipping and messages:** Shiprocket booking, order tracking, WhatsApp notifications.
 6. **After-sales and loyalty:** returns, exchanges, club points.
-7. **Launch:** k6 load test simulating a drop, security review, go live.
+7. **Launch:** move the shop to Cloud Run on our own domain, k6 load test simulating a drop, security review, go live.
 
 ## When to revisit
 
@@ -70,7 +78,6 @@ If everything has to live in GCP, the frontend moves to Cloud Run behind a globa
 | Database CPU above ~60% at peak, or slow queries | Read replica for reads and reports; later AlloyDB |
 | Catalogue grows past a few hundred products, or search feels weak | Dedicated search (Typesense, Meilisearch or Algolia) |
 | Drops sell out in seconds with large crowds | Waiting room in front of checkout |
-| Everything must run in GCP | Frontend hosting fallback above |
 | Razorpay outages cost sales | Second payment gateway as a fallback |
 | Mobile app planned | Same API, with versioning |
 | One module gets heavy (e.g. marketplace stock sync) | Split it into its own service; Go is fine there |
@@ -81,3 +88,4 @@ If everything has to live in GCP, the frontend moves to Cloud Run behind a globa
 |---|---|---|
 | 2026-12-17 | Initial decisions | Planning the production backend and launch |
 | 2026-12-17 | NestJS on its Node adapter instead of Fastify | Nest 12 recommends it: about 5% faster than Fastify, and the default from Nest 13 |
+| 2026-12-19 | Shop on Vercel until launch, as the staging shop; moves to Cloud Run + Cloud CDN on our own domain at launch | Keep everything in one GCP account (one bill, console and set of logs), as the API and admin already are |
