@@ -22,7 +22,7 @@ When a situation calls for something different, change this file first, in the s
 | Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |
 | Cache & rate limits | Memorystore (Redis/Valkey) | Stock counters on drop day, OTP and API rate limits |
 | Background jobs | Pub/Sub + Cloud Tasks + Cloud Scheduler | Retries and rate control for outside services |
-| Login | Firebase Auth phone OTP, India-only SMS, App Check | OTP without building SMS infrastructure; built-in abuse protection |
+| Login | Firebase Auth, **phone OTP only**, India-only SMS, App Check. **Login is required to place an order** (no guest checkout) | OTP without building SMS infrastructure; built-in abuse protection; every order has a verified phone number, which cuts fake and refused cash-on-delivery orders |
 | Payments | Razorpay hosted checkout | Card data never reaches our servers; UPI, cards, netbanking |
 | Shipping | Shiprocket | Courier booking, tracking updates, COD settlements |
 | Messages | WhatsApp Business API through a provider; email through Resend or SES | Order updates |
@@ -65,8 +65,8 @@ Before launch, the shop moves to GCP, in each environment's project like the API
 
 1. **Foundation:** GCP projects, Terraform, CI/CD, Cloud SQL, staging environment.
 2. **Catalogue and stock:** admin can add products and sizes; the site reads real data.
-3. **Money path:** cart, checkout, Razorpay, order, with automated tests.
-4. **Accounts:** OTP login, account page, order history.
+3. **Accounts:** phone OTP login (required before ordering), profile, saved addresses.
+4. **Money path:** cart, checkout, Razorpay, order, order history on the account page, with automated tests.
 5. **Shipping and messages:** Shiprocket booking, order tracking, WhatsApp notifications.
 6. **After-sales and loyalty:** returns, exchanges, club points.
 7. **Launch:** move the shop to Cloud Run on our own domain, k6 load test simulating a drop, security review, go live.
@@ -89,3 +89,4 @@ Before launch, the shop moves to GCP, in each environment's project like the API
 | 2026-12-17 | Initial decisions | Planning the production backend and launch |
 | 2026-12-17 | NestJS on its Node adapter instead of Fastify | Nest 12 recommends it: about 5% faster than Fastify, and the default from Nest 13 |
 | 2026-12-19 | Shop on Vercel until launch, as the staging shop; moves to Cloud Run + Cloud CDN on our own domain at launch | Keep everything in one GCP account (one bill, console and set of logs), as the API and admin already are |
+| 2026-12-19 | Accounts (OTP login) moved before the money path; login required to order; phone OTP is the only login | Every order belongs to a verified phone number from day one (fewer fake COD orders), and checkout can use saved addresses |
