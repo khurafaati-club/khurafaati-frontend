@@ -32,7 +32,7 @@ export default defineConfig({
     {
       command: `npm run start -- --port ${PORT}`,
       url: baseURL,
-      env: { CATALOG_API_URL: MOCK_API },
+      env: { CATALOG_API_URL: MOCK_API, REVALIDATE_CALLER: "api-runtime@test.iam.gserviceaccount.com" },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
