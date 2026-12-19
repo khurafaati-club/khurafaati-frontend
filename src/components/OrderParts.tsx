@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { categoryLabel, getProduct } from "@/lib/products";
+import { categoryLabel } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { STEPS, type SampleOrder } from "@/lib/sample-orders";
 import { ProductImage } from "./ProductImage";
 
@@ -12,7 +15,7 @@ export function StatusPill({ order }: { order: SampleOrder }) {
 
 /** One product line of an order: thumbnail, name and details, plus optional actions on the right. */
 export function OrderItem({ slug, size, qty, children, thumb = 72 }: { slug: string; size: string; qty: number; children?: ReactNode; thumb?: number }) {
-  const p = getProduct(slug);
+  const p = useCatalog().getProduct(slug);
   if (!p) return null;
   return (
     <div className="flex flex-wrap items-center gap-4">

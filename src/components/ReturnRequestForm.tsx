@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { getProduct, type Size } from "@/lib/products";
+import { type Size } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import type { SampleOrder } from "@/lib/sample-orders";
 import { site } from "@/lib/site";
 import { ui } from "@/lib/ui";
@@ -13,7 +14,7 @@ const REASONS = ["Too small", "Too big", "Didn't like the fit", "Damaged or wron
 
 export function ReturnRequestForm({ order }: { order: SampleOrder }) {
   const item = order.items[0];
-  const product = getProduct(item.slug);
+  const product = useCatalog().getProduct(item.slug);
   const [kind, setKind] = useState<"exchange" | "return">("exchange");
   const [size, setSize] = useState<Size | null>(null);
   const [sent, setSent] = useState(false);
@@ -61,7 +62,7 @@ export function ReturnRequestForm({ order }: { order: SampleOrder }) {
               Size guide
             </Link>
           </div>
-          <SizePicker available={product.sizes.filter((s) => s !== item.size)} value={size} onChange={setSize} name="new-size" />
+          <SizePicker available={product.inStock.filter((s) => s !== item.size)} value={size} onChange={setSize} name="new-size" />
         </div>
       ) : null}
 

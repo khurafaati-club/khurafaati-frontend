@@ -24,7 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run build
+      - name: Build, fetching products from the mock catalogue API
+        run: npm run build:e2e
 
       - name: Install the test browser
         run: npx playwright install --with-deps chromium

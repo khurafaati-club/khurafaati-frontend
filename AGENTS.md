@@ -18,7 +18,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Tests
 
-Playwright smoke tests live in `e2e/` and run against the production build (`npm run build && npm run test:e2e`) on a laptop and a 360px phone. When you change a page or a flow, update or add the matching test. Find elements with `getByRole`: Cache Components keeps pages you navigated away from hidden in the DOM, and role locators skip them (other locators need `.filter({ visible: true })`).
+Playwright smoke tests live in `e2e/` and run against the production build (`npm run build:e2e && npm run test:e2e`) on a laptop and a 360px phone, reading products from `e2e/mock-api.ts`, which answers like the backend's catalogue API. When you change a page or a flow, update or add the matching test. Find elements with `getByRole`: Cache Components keeps pages you navigated away from hidden in the DOM, and role locators skip them (other locators need `.filter({ visible: true })`).
+
+## Products
+
+Product data comes from the backend (`src/lib/catalog.ts`, server only). Server components use `getCatalog()` / `getProduct()`; client components use `useCatalog()` from `CatalogProvider`, which the root layout fills. Never import `builtin-catalog.ts` directly: it's only the fallback until `CATALOG_API_URL` is set. Offer only `product.inStock` sizes for purchase.
 
 ## Tech stack decisions
 

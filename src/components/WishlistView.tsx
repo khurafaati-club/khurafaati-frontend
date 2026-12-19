@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
-import { categoryLabel, formatPrice, getProduct, type Product, type Size } from "@/lib/products";
+import { categoryLabel, defaultSize, formatPrice, type Product, type Size } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { ui } from "@/lib/ui";
 import { useWishlist, wishlist } from "@/lib/wishlist";
 import { ProductImage } from "./ProductImage";
 
 export function WishlistView() {
+  const { getProduct } = useCatalog();
   const products = useWishlist()
     .map(getProduct)
     .filter((p): p is Product => !!p);
@@ -37,7 +39,7 @@ export function WishlistView() {
 }
 
 function WishlistCard({ product: p }: { product: Product }) {
-  const [size, setSize] = useState<Size>(p.sizes.includes("M") ? "M" : p.sizes[0]);
+  const [size, setSize] = useState<Size | undefined>(defaultSize(p));
 
   return (
     <li className="flex flex-col overflow-hidden rounded-[20px] border-[2.5px] border-ink bg-paper sm:rounded-3xl">
@@ -68,24 +70,27 @@ function WishlistCard({ product: p }: { product: Product }) {
           <label>
             <span className="sr-only">Size for {p.name}</span>
             <select
-              value={size}
+              value={size ?? ""}
+              disabled={!size}
               onChange={(e) => setSize(e.target.value as Size)}
               className="min-h-10 w-full rounded-xl border-[2.5px] border-ink bg-white px-1.5 text-sm font-bold sm:min-h-12 sm:w-auto sm:px-2"
             >
-              {p.sizes.map((s) => (
+              {p.inStock.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
           </label>
           <button
             type="button"
+            disabled={!size}
             onClick={() => {
+              if (!size) return;
               cart.add(p.slug, size);
               wishlist.remove(p.slug);
             }}
-            className="pop min-h-10 flex-1 rounded-full border-[2.5px] border-ink bg-sun px-3 text-sm font-extrabold whitespace-nowrap sm:min-h-12 sm:text-base"
+            className="pop min-h-10 flex-1 rounded-full border-[2.5px] border-ink bg-sun px-3 text-sm font-extrabold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:text-base"
           >
-            Move to cart
+            {size ? "Move to cart" : "Sold out"}
           </button>
         </div>
       </div>

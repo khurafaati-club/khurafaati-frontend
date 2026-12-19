@@ -24,13 +24,26 @@ Playwright smoke tests in `e2e/` run against the production build, on a laptop (
 - size → add to cart → cart → checkout, quantity, removing items, adding from the shop grid (phones get the size sheet), wishlist → cart
 - the Shop menu and search on laptops, the menu on phones
 - order tracking and the OTP login screens
+- the catalogue from the API: the listed products, a size out of stock, a product sold out in every size, prices from paise, the in-stock size filter
+
+The tests read products from `e2e/mock-api.ts`, a stand-in for the backend that answers in the same format. `build:e2e` builds against it:
 
 ```bash
-npm run build
+npm run build:e2e
 npm run test:e2e        # or test:e2e:ui to watch them run
 ```
 
-CI runs lint, type check, build and these tests on every pull request.
+CI runs lint, type check, this build and these tests on every pull request.
+
+## Products come from the backend
+
+Pages read the catalogue from the backend's API (`GET /products` in khurafaati-backend) through `src/lib/catalog.ts`. It's cached for a minute and refreshed in the background, so pages stay fast; stock is checked again at checkout.
+
+| Setting | Where | Value |
+|---|---|---|
+| `CATALOG_API_URL` | Vercel environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in` |
+
+Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`, so it works before the backend is deployed. When it's set, a build fails if the API is unreachable, rather than publish a shop without products. To run against a local backend: `CATALOG_API_URL=http://localhost:4000 npm run dev`.
 
 ## What's in it
 
@@ -63,7 +76,9 @@ Pages marked **Preview** show their full UI with a notice on top; they go live w
 src/
   app/                  pages + global styles
   components/           Header, Footer, ProductCard, CheckoutView, PolicyLayout, OrderParts, …
-  lib/products.ts       product catalogue (DRAFT DATA)
+  lib/products.ts       product types and helpers (price formatting, categories)
+  lib/catalog.ts        loads the catalogue from the backend API (server only)
+  lib/builtin-catalog.ts  fallback product list until CATALOG_API_URL is set
   lib/site.ts           site-wide copy, contact and business details, policy numbers
   lib/size-chart.ts     size chart measurements (fill in)
   lib/faqs.ts           help-centre FAQs
@@ -76,7 +91,8 @@ public/products/        product photos, one per product (named after its slug)
 
 ## Before launch — replace the placeholders
 
-- [ ] **Products** (`src/lib/products.ts`): the names are drafts. Add real names, sizes, prices (`price: null` shows "Price TBA") and descriptions.
+- [ ] **Products** live in the backend's database now: set real names, prices (`null` shows "Price TBA"), stock and descriptions there (through the admin, once it exists).
+- [ ] **`CATALOG_API_URL`** is set on Vercel for production and previews, so the site reads the real catalogue.
 - [ ] **Photos** (`public/products/`): each product's `image` is shown uncropped on a tile coloured `tint`; set `tint` to the photo's background colour. For a tidy grid, export every photo at the same size and backdrop (e.g. 1200×1500). A product without `image` shows a drawn garment (`components/Garment.tsx`).
 - [ ] **Copy** (`src/lib/site.ts`): every `[BRACKETED]` value — announcement, drop name, contact (WhatsApp number and `wa.me` link, email, hours), legal name, address, GSTIN, grievance officer, and the policy numbers (delivery days, fees, exchange window, refund time).
 - [ ] **Bracketed text on pages**: search `src/app` for `[` — story, Club perks, bulk-order prices, policy details.

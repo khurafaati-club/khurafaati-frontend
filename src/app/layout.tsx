@@ -7,8 +7,10 @@ import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import "@fontsource/nunito/800.css";
 import "./globals.css";
+import { CatalogProvider } from "@/components/CatalogProvider";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { getCatalog } from "@/lib/catalog";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -26,7 +28,10 @@ export const viewport: Viewport = {
   themeColor: "#F4EFE4",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Loaded once per minute on the server (see getCatalog) and shared with every client component.
+  const products = await getCatalog();
+
   return (
     <html lang="en" className="antialiased">
       <body className="flex min-h-dvh flex-col">
@@ -36,11 +41,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Header />
-        <main id="main" className="grow">
-          {children}
-        </main>
-        <Footer />
+        <CatalogProvider products={products}>
+          <Header />
+          <main id="main" className="grow">
+            {children}
+          </main>
+          <Footer />
+        </CatalogProvider>
       </body>
     </html>
   );

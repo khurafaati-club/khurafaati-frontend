@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getProduct } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { ui } from "@/lib/ui";
 
@@ -28,7 +28,8 @@ const COLLAGE = [
   { slug: "aalsi-club-hoodie", className: "left-[29%] top-16 shadow-[8px_8px_0_#1F2233]" },
 ];
 
-export default function ClubPage() {
+export default async function ClubPage() {
+  const catalog = await getCatalog();
   return (
     <>
       <section className="border-b-[2.5px] border-ink bg-forest text-paper">
@@ -43,7 +44,7 @@ export default function ClubPage() {
           </div>
           <div aria-hidden="true" className="relative h-[320px] sm:h-[380px]">
             {COLLAGE.map(({ slug, className }) => {
-              const p = getProduct(slug);
+              const p = catalog.find((x) => x.slug === slug);
               return p?.image ? (
                 <div key={slug} className={`absolute aspect-[4/5] w-[42%] overflow-hidden rounded-3xl border-[3px] border-ink ${className}`} style={{ background: p.tint }}>
                   <Image src={p.image} alt="" fill sizes="(width < 64rem) 40vw, 260px" className="object-contain" />

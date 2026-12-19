@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cart } from "@/lib/cart";
-import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
+import { categoryLabel, defaultSize, formatPrice, type Product, type Size } from "@/lib/products";
 import { Icon } from "./Icons";
 import { ProductImage } from "./ProductImage";
 import { SizePicker } from "./SizePicker";
@@ -37,7 +37,7 @@ export function QuickView({ product, onClose }: Props) {
 }
 
 function Body({ product: p, onDone }: { product: Product; onDone: () => void }) {
-  const [size, setSize] = useState<Size | null>(p.sizes.includes("M") ? "M" : p.sizes[0]);
+  const [size, setSize] = useState<Size | null>(defaultSize(p) ?? null);
 
   return (
     <div className="relative grid md:grid-cols-2">
@@ -57,7 +57,7 @@ function Body({ product: p, onDone }: { product: Product; onDone: () => void }) 
             Size guide
           </Link>
         </div>
-        <SizePicker available={p.sizes} value={size} onChange={setSize} name={`qv-size-${p.slug}`} />
+        <SizePicker available={p.inStock} value={size} onChange={setSize} name={`qv-size-${p.slug}`} />
         <button
           type="button"
           disabled={!size}
@@ -68,7 +68,7 @@ function Body({ product: p, onDone }: { product: Product; onDone: () => void }) 
           }}
           className="pop mt-2 min-h-[54px] rounded-full border-[2.5px] border-ink bg-sun text-[17px] font-extrabold disabled:opacity-50"
         >
-          Add to cart{size ? ` · size ${size}` : ""}
+          {p.inStock.length === 0 ? "Sold out" : `Add to cart${size ? ` · size ${size}` : ""}`}
         </button>
         <Link href={`/product/${p.slug}`} className="text-center font-extrabold underline">
           See full details

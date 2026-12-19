@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
-import { categoryLabel, formatPrice, getProduct } from "@/lib/products";
+import { categoryLabel, formatPrice } from "@/lib/products";
+import { useCatalog } from "./CatalogProvider";
 import { site } from "@/lib/site";
 import { ui } from "@/lib/ui";
 import { Icon } from "./Icons";
@@ -28,6 +29,7 @@ const tile = (on: boolean) => `rounded-2xl border-[2.5px] border-ink px-4 py-3.5
 const option = (on: boolean) => `flex cursor-pointer items-center gap-3 ${tile(on)}`;
 
 export function CheckoutView() {
+  const { getProduct } = useCatalog();
   const lines = useCart()
     .map((l) => ({ ...l, product: getProduct(l.slug) }))
     .filter((l) => l.product);

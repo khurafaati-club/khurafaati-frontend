@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
-import { categoryLabel, formatPrice, type Product, type Size } from "@/lib/products";
+import { categoryLabel, defaultSize, formatPrice, type Product, type Size } from "@/lib/products";
 import { useWishlist, wishlist } from "@/lib/wishlist";
 import { Icon } from "./Icons";
 import { ProductImage } from "./ProductImage";
@@ -21,7 +21,7 @@ export function ProductCard({ product: p, onQuickView }: Props) {
   const [added, setAdded] = useState<Size | null>(null);
   const saved = useWishlist().includes(p.slug);
   const [picking, setPicking] = useState(false);
-  const defaultSize = p.sizes.includes("M") ? "M" : p.sizes[0];
+  const firstSize = defaultSize(p);
 
   function add(size: Size) {
     cart.add(p.slug, size);
@@ -77,10 +77,15 @@ export function ProductCard({ product: p, onQuickView }: Props) {
         </span>
         <button
           type="button"
-          onClick={() => (window.matchMedia(PHONE).matches ? setPicking(true) : add(defaultSize))}
-          className="pop mt-auto min-h-10 rounded-full border-[2.5px] border-ink bg-sun text-sm font-extrabold sm:min-h-12 sm:text-base"
+          disabled={!firstSize}
+          onClick={() => {
+            if (!firstSize) return;
+            if (window.matchMedia(PHONE).matches) setPicking(true);
+            else add(firstSize);
+          }}
+          className="pop mt-auto min-h-10 rounded-full border-[2.5px] border-ink bg-sun text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:text-base"
         >
-          <span aria-live="polite">{added ? `Added · size ${added} ✓` : "Add to cart"}</span>
+          <span aria-live="polite">{added ? `Added · size ${added} ✓` : firstSize ? "Add to cart" : "Sold out"}</span>
         </button>
       </div>
       {picking ? <SizeSheet product={p} onPick={add} onClose={() => setPicking(false)} /> : null}

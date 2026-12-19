@@ -4,28 +4,30 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductPurchase } from "@/components/ProductPurchase";
-import { categoryLabel, CATEGORIES, formatPrice, getProduct, PRODUCTS } from "@/lib/products";
+import { getCatalog, getProduct } from "@/lib/catalog";
+import { categoryLabel, CATEGORIES, formatPrice } from "@/lib/products";
 import { site } from "@/lib/site";
 import { SIZE_CHART } from "@/lib/size-chart";
 
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getCatalog()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata(props: PageProps<"/product/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
-  const p = getProduct(slug);
+  const p = await getProduct(slug);
   if (!p) return { title: "Not found" };
   return { title: p.name, description: `${p.name} — ${p.colorName} ${categoryLabel(p.category)} by Khurafaati.` };
 }
 
 export default async function ProductPage(props: PageProps<"/product/[slug]">) {
   const { slug } = await props.params;
-  const p = getProduct(slug);
+  const p = await getProduct(slug);
   if (!p) notFound();
 
   const cat = CATEGORIES.find((c) => c.id === p.category)!;
-  const related = PRODUCTS.filter((x) => x.slug !== p.slug)
+  const related = (await getCatalog())
+    .filter((x) => x.slug !== p.slug)
     .sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category))
     .slice(0, 3);
 

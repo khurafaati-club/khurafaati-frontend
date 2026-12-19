@@ -52,7 +52,7 @@ test("unknown pages, products and orders show the not-found page", async ({ page
     // A page that starts streaming before it knows the product is missing can't change its
     // status any more; Next then sends 200 with a noindex tag so search engines skip it.
     if (response?.status() !== 404) {
-      await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", /noindex/);
+      await expect(page.locator('meta[name="robots"]').first(), path).toHaveAttribute("content", /noindex/);
     }
   }
 });
