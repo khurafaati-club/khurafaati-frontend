@@ -93,7 +93,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `variables.tf` | Every blank in the recipe | The questions each environment must answer: project name, sizes, admin users, shop address, login settings. |
 | `outputs.tf` | Values printed after an apply | Answers you copy elsewhere: the backend and admin addresses, GitHub deploy settings, the account name for Vercel. |
 | `versions.tf` | Required Terraform and Google provider versions | Which tool versions the recipe is written for. |
-| `tests/environment.tftest.hcl` | 23 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
+| `tests/environment.tftest.hcl` | 24 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
 | `.terraform.lock.hcl` | Exact versions of the Google plugins | Makes every computer use the very same tool versions. |
 
 ### The order forms: `envs/dev`, `envs/staging`, `envs/prod`
@@ -115,7 +115,7 @@ Production differs only in its answers: a bigger database with a standby copy, a
 | File | Role |
 | --- | --- |
 | `bootstrap/create-project.sh` | Run once per environment. Creates the Google Cloud project inside `khurafaati-club-org`, links billing and makes the bucket for Terraform's record. |
-| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 23 safety checks, and validates all three environments. |
+| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 24 safety checks, and validates all three environments. |
 | `README.md` | First-time setup, the manual sign-in steps for the admin, and how to change things. |
 | `.gitignore` | Keeps Terraform's local working files out of the repo. |
 
@@ -228,6 +228,8 @@ The protections, so nobody can run up the SMS bill or lock customers out:
 - 5 tries per code, which expires after 5 minutes
 
 Test numbers (staging only) log in with a fixed code and never get an SMS. Code requests are deleted after 30 days, expired sessions straight away.
+
+Real SMS never runs without reCAPTCHA: Terraform won't switch SMS on without the shop's address (which the reCAPTCHA key needs), and the backend won't start with SMS on and no reCAPTCHA key.
 
 **Health and logs**
 
@@ -455,7 +457,7 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 | `khurafaati-frontend` | Lint, types, build, 110 browser tests; Vercel builds a private preview link | Vercel builds and publishes it | khurafaati-frontend.vercel.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | Lint, types, unit tests, 59 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
-| `khurafaati-infra` | Formatting, 23 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
+| `khurafaati-infra` | Formatting, 24 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.
 
