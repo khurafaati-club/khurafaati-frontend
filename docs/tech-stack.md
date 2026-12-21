@@ -42,13 +42,14 @@ All GCP resources live in `asia-south1` (Mumbai).
 - **Stock** is reserved in one atomic step (`UPDATE skus SET stock = stock - 1 WHERE id = $1 AND stock > 0`), held for about 10 minutes during payment, and released when payment fails or times out.
 - **Cloud Run:** the API keeps at least one instance running, so checkout never waits for a cold start. Maximum instances are capped to fit the database's connection limit.
 - **API traffic only through the load balancer** (Cloud Run ingress: internal + load balancer), so nothing bypasses Cloud Armor.
-- **Access:** database on private IP only, each service account gets only the permissions it needs, all keys in Secret Manager.
-- **OTP abuse:** India-only numbers, reCAPTCHA before a code is sent, limits per phone number and per IP address, a daily cap on codes sent, and at most 5 tries per code.
+- **Access:** database on private IP only, each service account gets only the permissions it needs, all keys in Secret Manager. Each repo deploys with its own account, which can change only that repo's services.
+- **Deploys** run only after the CI checks pass on the same commit. Production deploys come from a release or from `main`, never another branch.
+- **OTP abuse:** India-only numbers, reCAPTCHA before a code is sent, limits per phone number and per IP address, a daily cap on codes sent to new numbers with a separate one for existing customers (so a bot can't lock customers out), an alert when a cap is reached, and at most 5 tries per code.
 - **Sessions:** a random token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie on the shop's domain; the database stores only its SHA-256 hash. Logging out deletes the session at once.
 - **OTP provider:** behind one interface in the backend. Once we have business registration (Udyam/GST), move to 2Factor or MSG91 with our own DLT sender (about ₹0.16 a code, branded "Khurafaati") or WhatsApp codes, without changing the shop.
 - **Admin:** behind Identity-Aware Proxy with 2-step verification; every admin action is logged.
 - **Backups:** point-in-time recovery on, and a restore tested before launch.
-- **Privacy:** consent, deletion requests and breach reporting handled as India's DPDP Act requires.
+- **Privacy:** consent, deletion requests and breach reporting handled as India's DPDP Act requires. Login records (phone number, IP address) are deleted after 30 days, and the privacy page lists what we keep.
 - **Frontend ↔ backend:** the backend publishes an OpenAPI spec and the frontend uses a typed client generated from it.
 
 ## Frontend hosting from launch
@@ -93,3 +94,4 @@ Before launch, the shop moves to GCP, in each environment's project like the API
 | 2026-12-19 | Shop on Vercel until launch, as the staging shop; moves to Cloud Run + Cloud CDN on our own domain at launch | Keep everything in one GCP account (one bill, console and set of logs), as the API and admin already are |
 | 2026-12-19 | Accounts (OTP login) moved before the money path; login required to order; phone OTP is the only login | Every order belongs to a verified phone number from day one (fewer fake COD orders), and checkout can use saved addresses |
 | 2026-12-21 | Login codes through Message Central VerifyNow instead of Firebase phone auth; our own sessions in Postgres instead of Firebase; reCAPTCHA instead of App Check; OTP limits in Postgres until Memorystore arrives at launch | Firebase SMS costs about ₹6 a code; the cheaper Indian providers need DLT registration, which needs business documents we don't have yet. Without Firebase sending codes, its sessions only added hops and capped a login at 14 days |
+| 2026-12-21 | From the four-repo code review: reCAPTCHA built with login, not after; a separate daily SMS allowance for existing customers; deploys wait for CI; one deploy account per repo; login records kept 30 days | A bot could otherwise use up the daily cap and stop every customer from logging in (and so from ordering); untested code and one-way migrations could reach staging; a break-in on one repo could reach the other's services |

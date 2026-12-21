@@ -1,11 +1,16 @@
 /**
- * A stand-in for the backend's catalogue API, answering in the same format, for the e2e tests.
+ * A stand-in for the backend's API, answering in the same format, for the e2e tests.
  * Run with `node e2e/mock-api.ts` (Node strips the types). Port: MOCK_API_PORT, default 4100.
  *
  * The data covers the cases the shop must handle: a size out of stock (WTF Squad XXL),
  * a product sold out in every size (Power Up), and a priced product (Hey Duck, ₹799).
+ *
+ * Login: every number gets the code 123456, except 9000000429 (too many codes: wait 42 s)
+ * and 9000000503 (SMS switched off). reCAPTCHA is on: "Send code" needs the token the tests'
+ * stand-in for Google's script hands out (e2e/recaptcha.ts).
  */
-import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import { createServer, type IncomingMessage } from "node:http";
 import type { ApiProduct, ApiProductList } from "../src/lib/catalog-api-types";
 
 const all = (except: string[] = []) =>
@@ -27,12 +32,64 @@ const PRODUCTS: ApiProduct[] = [
 
 const port = Number(process.env.MOCK_API_PORT ?? 4100);
 
-createServer((req, res) => {
+const MOCK_CODE = "123456";
+const requests = new Map<string, { phone: string; attemptsLeft: number }>();
+const sessions = new Map<string, string>(); // token → phone
+
+async function readJson(req: IncomingMessage) {
+  let raw = "";
+  for await (const chunk of req) raw += chunk;
+  try {
+    return JSON.parse(raw) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${port}`);
   const send = (status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   };
+
+  if (req.method === "GET" && url.pathname === "/auth/settings") return send(200, { recaptchaSiteKey: "mock-site-key" });
+  if (req.method === "POST" && url.pathname === "/auth/otp") {
+    const body = await readJson(req);
+    if (body.captchaToken !== "mock-captcha-token") {
+      return send(400, { statusCode: 400, message: "We couldn't confirm you're a person. Please refresh the page and try again." });
+    }
+    const digits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
+    if (!/^[6-9]\d{9}$/.test(digits)) return send(400, { statusCode: 400, message: ["Enter a 10-digit Indian mobile number"] });
+    if (digits === "9000000429") return send(429, { statusCode: 429, message: "Please wait a moment before asking for another code.", retryAfterSeconds: 42 });
+    if (digits === "9000000503") return send(503, { statusCode: 503, message: "Login by SMS isn't switched on yet." });
+    const requestId = randomUUID();
+    requests.set(requestId, { phone: `+91${digits}`, attemptsLeft: 5 });
+    return send(201, { requestId, resendAfterSeconds: 60 });
+  }
+  if (req.method === "POST" && url.pathname === "/auth/otp/verify") {
+    const { requestId, code } = await readJson(req);
+    const request = requests.get(requestId);
+    if (!request || request.attemptsLeft === 0) return send(410, { statusCode: 410, message: "This code has expired. Please ask for a new one." });
+    if (code !== MOCK_CODE) {
+      request.attemptsLeft--;
+      return send(400, { statusCode: 400, message: "That code isn't right.", attemptsLeft: request.attemptsLeft });
+    }
+    requests.delete(requestId);
+    const token = randomUUID().replaceAll("-", "") + "abcdefghijk"; // 43 characters, like the real ones
+    sessions.set(token, request.phone);
+    return send(200, { token, expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(), customer: { phone: request.phone, isNew: true } });
+  }
+  const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "")?.[1] ?? "";
+  if (req.method === "GET" && url.pathname === "/me") {
+    const phone = sessions.get(token);
+    return phone ? send(200, { phone, memberSince: "2026-12-21T10:00:00.000Z" }) : send(401, { statusCode: 401, message: "Please log in." });
+  }
+  if (req.method === "POST" && url.pathname === "/auth/logout") {
+    if (!sessions.delete(token)) return send(401, { statusCode: 401, message: "Please log in." });
+    res.writeHead(204).end();
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/products") {
     const category = url.searchParams.get("category");

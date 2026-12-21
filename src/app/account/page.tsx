@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { AccountNav } from "@/components/AccountNav";
-import { OrderItem, StatusPill } from "@/components/OrderParts";
-import { PreviewNotice } from "@/components/PreviewNotice";
-import { SAMPLE_ORDERS } from "@/lib/sample-orders";
+import { formatPhone, requireCustomer } from "@/lib/session";
 import { ui } from "@/lib/ui";
+import { logout } from "./actions";
 
-export const metadata: Metadata = { title: "My orders", robots: { index: false } };
+export const metadata: Metadata = { title: "My account", robots: { index: false } };
 
 export default function AccountPage() {
   return (
     <section className={`${ui.page} pt-8 pb-20 lg:pt-12`}>
-      <PreviewNotice>
-        Accounts aren&apos;t live yet, so these are sample orders. <Link href="/login" className="underline">Login</Link> switches on with your backend.
-      </PreviewNotice>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className={ui.h1}>Hi there</h1>
+          <h1 className={ui.h1}>My account</h1>
           <p className="mt-1 text-muted">Your orders, exchanges and saved stuff in one place.</p>
         </div>
         <Link href="/club" className={ui.btnSun}>
@@ -26,40 +23,40 @@ export default function AccountPage() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <AccountNav active="orders" />
-        <div className="flex min-w-0 flex-col gap-4">
-          <h2 className="font-display text-3xl font-bold">My orders</h2>
-          {SAMPLE_ORDERS.map((o) => (
-            <article key={o.id} className={`${ui.card} flex flex-col gap-4 p-5 sm:p-6`}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  <strong>Order #{o.id}</strong>
-                  <span className="text-muted">
-                    {" "}
-                    · Placed {o.placedOn} · {o.items.length} {o.items.length === 1 ? "item" : "items"}
-                  </span>
-                </span>
-                <StatusPill order={o} />
-              </div>
-              {o.items.map((i) => (
-                <OrderItem key={i.slug} {...i} />
-              ))}
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href={`/account/orders/${o.id}`} className={ui.btnInk}>
-                  {o.step === "delivered" ? "View order" : "Track order"}
-                </Link>
-                {o.exchangeUntil ? (
-                  <>
-                    <Link href={`/account/orders/${o.id}/return`} className={ui.btnSun}>
-                      Exchange or return
-                    </Link>
-                    <span className="text-sm text-muted">Open till {o.exchangeUntil}</span>
-                  </>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
+        {/* Reads the session, so it renders per request; logged-out visitors go to /login. */}
+        <Suspense fallback={<div className={`${ui.card} h-40`} />}>
+          <AccountHome />
+        </Suspense>
       </div>
     </section>
+  );
+}
+
+async function AccountHome() {
+  const customer = await requireCustomer("/account");
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className={`${ui.card} flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6`}>
+        <p>
+          Logged in as <strong>{formatPhone(customer.phone)}</strong>
+        </p>
+        <form action={logout}>
+          <button type="submit" className={ui.btnPaper}>
+            Log out
+          </button>
+        </form>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <h2 className="font-display text-3xl font-bold">My orders</h2>
+        <div className={`${ui.card} flex flex-col items-start gap-3 p-5 sm:p-6`}>
+          <p>No orders yet. Once checkout opens, everything you order shows up here, with tracking and exchanges.</p>
+          <Link href="/shop" className={ui.btnInk}>
+            Browse the shop
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

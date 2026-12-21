@@ -23,10 +23,11 @@ Playwright smoke tests in `e2e/` run against the production build, on a laptop (
 - unknown pages, products and orders show the not-found page
 - size → add to cart → cart → checkout, quantity, removing items, adding from the shop grid (phones get the size sheet), wishlist → cart
 - the Shop menu and search on laptops, the menu on phones
-- order tracking and the OTP login screens
+- order tracking
+- phone login: `/account` sends you to log in and back, the code boxes, a wrong code, a wait between codes, SMS switched off, logout, the cookie being `httpOnly`, and `?next=` never leading off the site
 - the catalogue from the API: the listed products, a size out of stock, a product sold out in every size, prices from paise, the in-stock size filter
 
-The tests read products from `e2e/mock-api.ts`, a stand-in for the backend that answers in the same format. `build:e2e` builds against it:
+The tests read products and log in through `e2e/mock-api.ts`, a stand-in for the backend that answers in the same format (every number gets the code `123456`). `build:e2e` builds against it:
 
 ```bash
 npm run build:e2e
@@ -41,9 +42,9 @@ Pages read the catalogue from the backend's API (`GET /products` in khurafaati-b
 
 | Setting | Where | Value |
 |---|---|---|
-| `CATALOG_API_URL` | Vercel environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in` |
+| `CATALOG_API_URL` | Vercel environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in`. Products and login both use it |
 
-Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`, so it works before the backend is deployed. When it's set, a build fails if the API is unreachable, rather than publish a shop without products. To run against a local backend: `CATALOG_API_URL=http://localhost:4000 npm run dev`.
+Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`, so it works before the backend is deployed. When it's set, a build fails if the API is unreachable, rather than publish a shop without products. To run against a local backend: `CATALOG_API_URL=http://localhost:4000 npm run dev`, then log in with the backend's test number (`9999900001`, code `123456` in its `.env.example`). Login needs the backend: without `CATALOG_API_URL` it says it isn't connected.
 
 ## What's in it
 
@@ -56,8 +57,9 @@ Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`,
 | Wishlist | `/wishlist` | Hearts on product cards save here (in the browser); move to cart |
 | Checkout | `/checkout` | Contact, address, delivery speed, UPI / card / netbanking / COD, summary. **Pay button is off until a backend is connected** |
 | Order confirmed | `/checkout/confirmed` | Preview with a sample order |
-| Login | `/login` | Phone + OTP flow. **Preview: codes aren't sent or checked yet** |
-| My orders | `/account`, `/account/orders/[id]` | Order list, details and tracking timeline. **Preview: sample orders** |
+| Login | `/login` | Phone + 6-digit code, sent and checked by the backend. Logged-in visitors go straight on to `?next=` |
+| My account | `/account` | Login required: your number, Log out, and your orders once checkout is live |
+| An order | `/account/orders/[id]` | Details and tracking timeline. **Preview: sample orders** |
 | Exchange / return | `/account/orders/[id]/return` | Exchange size or refund, reason, free pickup. **Preview: requests aren't sent yet** |
 | Track order | `/track-order` | Order ID + phone, no login. **Preview: finds sample orders (try KH100231)** |
 | Help centre | `/help` | Quick fixes and searchable FAQs |
@@ -99,7 +101,8 @@ public/products/        product photos, one per product (named after its slug)
 - [ ] **Size chart** (`src/lib/size-chart.ts`): fill in the measurements; empty ones show as `[00]`.
 - [ ] **Privacy and Terms**: they are outlines. Have a lawyer complete and review them.
 - [ ] **Newsletter**: connect the club form in `components/Footer.tsx` to your email tool.
-- [ ] **Backend**: checkout, OTP login, orders, tracking and exchange requests need one — Shopify (Storefront API) or Razorpay + your own backend, an OTP provider (MSG91, Twilio…) and a courier (e.g. Shiprocket). Look for `TODO` comments, then delete `src/lib/sample-orders.ts` and the preview notices.
+- [ ] **Backend**: products and login come from [khurafaati-backend](https://github.com/khurafaati-club/khurafaati-backend). Checkout, orders, tracking and exchange requests come next (Razorpay and Shiprocket, see `docs/tech-stack.md`). Then delete `src/lib/sample-orders.ts` and the preview notices.
+- [ ] **Login SMS**: on staging only the test number logs in until Message Central is set up (khurafaati-infra README, "Turning on login SMS").
 - [ ] **Forms**: Contact and bulk-order forms open the visitor's email app; switch them to a form service or your backend if you prefer.
 - [ ] **Domain**: set `NEXT_PUBLIC_SITE_URL` to your live address (used for social share previews).
 
