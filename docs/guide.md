@@ -1,6 +1,6 @@
 # Khurafaati code guide
 
-What every repo, folder and file does, in plain words. Last updated 21 Dec 2026.
+What every repo, folder and file does, in plain words. Last updated 22 Dec 2026.
 Keep this file current: update it in the same pull request as each build step.
 
 ## The big picture
@@ -82,7 +82,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `network.tf` | A private network (VPC), a subnet for Cloud Run, and a private link to Cloud SQL | A private road system. The database lives only here and has no public address. |
 | `database.tf` | Cloud SQL Postgres 17, the `shop` database, the `migrator` user (password kept in Secret Manager) and the backend's login | The database server, the database inside it, and who may log in. Daily backups and point-in-time recovery are on. |
 | `run.tf` | Cloud Run service `api`, the `migrate` job, and the backend's settings list | Runs the backend. Its "settings card" lives here, including the login settings (SMS provider, test numbers, daily cap): database address, admin account, photo address, shop address. |
-| `login.tf` | The empty safe `message-central-password` in Secret Manager and the backend's permission to read it; a reCAPTCHA key for the shop's domain; an alert when the daily SMS cap is reached | Where the Message Central password lives. Terraform makes the safe but never sees the password: you put it in by hand (infra README, "Turning on login SMS"). Until then no SMS goes out and only test numbers can log in. The reCAPTCHA key and the cap alert need nothing by hand. |
+| `login.tf` | The empty safe `message-central-password` in Secret Manager and the backend's permission to read it; a reCAPTCHA key for the shop's domain; an alert when the daily SMS cap is reached | Where the Message Central password lives. Terraform makes the safe but never sees the password: you put it in by hand (infra README, "Turning on login SMS"). On staging it's set up, so real numbers get an SMS; in an environment without it, no SMS goes out and only test numbers can log in. The reCAPTCHA key and the cap alert need nothing by hand. |
 | `admin.tf` | Cloud Run service `admin` with Google sign-in (IAP) switched on, and the list of allowed people | Runs the admin site behind the Google sign-in gate. Only `admin_users` get in. |
 | `storage.tf` | The photo bucket `<project>-media` | Photo storage. Anyone may open a photo but nobody can list the bucket, so hidden products stay hidden. Only the admin site may upload; replaced photos are kept 30 days. |
 | `registry.tf` | Artifact Registry `apps` | A warehouse for packaged versions of the backend and admin. Keeps the newest 20. |
@@ -366,7 +366,7 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | Product page | `/product/<slug>` | `app/product/[slug]/page.tsx`, `ProductPurchase`, `SizePicker`, `ProductImage` | Yes |
 | Cart | `/cart` | `app/cart/page.tsx`, `CartView` | Yes, kept in the browser |
 | Wishlist | `/wishlist` | `app/wishlist/page.tsx`, `WishlistView` | Yes, kept in the browser |
-| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. On staging only the test number logs in until Message Central is set up |
+| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. Real numbers get an SMS code (Message Central). On staging, the test number 99999 00001 also logs in with code 123456 and no SMS |
 | Checkout and order confirmed | `/checkout`, `/checkout/confirmed` | `CheckoutView` | Preview until step 4 (payments) |
 | My account | `/account` | `app/account/page.tsx`, `app/account/actions.ts`, `AccountNav` | Yes: login required, shows your number and Log out. Orders appear after step 4 |
 | An order, a return | `/account/orders/<id>`, `.../return` | `OrderParts`, `ReturnRequestForm` | Preview, sample orders |
