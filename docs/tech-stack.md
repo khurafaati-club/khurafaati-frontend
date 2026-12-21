@@ -20,9 +20,9 @@ When a situation calls for something different, change this file first, in the s
 | Backend API | Node + TypeScript, NestJS 12 on its Node adapter, Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
 | Database | Cloud SQL PostgreSQL, high availability, private IP only | Transactions for money and stock, SQL for reports |
 | Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |
-| Cache & rate limits | Memorystore (Redis/Valkey) | Stock counters on drop day, OTP and API rate limits |
+| Cache & rate limits | Memorystore (Redis/Valkey), from launch. **Until then:** OTP limits are counted in Postgres | Stock counters on drop day, the shop's shared cache, API rate limits. Login traffic is small enough for Postgres, which already records every code sent; Memorystore would cost more than staging's whole budget |
 | Background jobs | Pub/Sub + Cloud Tasks + Cloud Scheduler | Retries and rate control for outside services |
-| Login | Firebase Auth, **phone OTP only**, India-only SMS, App Check. **Login is required to place an order** (no guest checkout) | OTP without building SMS infrastructure; built-in abuse protection; every order has a verified phone number, which cuts fake and refused cash-on-delivery orders |
+| Login | **Phone OTP only**, India-only. Codes sent and checked by **Message Central VerifyNow** behind a swappable provider in the backend; **sessions in our own Postgres** (90 days, extended on each visit); Google **reCAPTCHA** in front of "Send code". **Login is required to place an order** (no guest checkout) | Message Central sends under its own DLT registration, so it works before we have business documents, at about ₹0.30 a code (Firebase: about ₹6). Our own sessions keep customers logged in for months and end instantly on logout. Every order has a verified phone number, which cuts fake and refused cash-on-delivery orders |
 | Payments | Razorpay hosted checkout | Card data never reaches our servers; UPI, cards, netbanking |
 | Shipping | Shiprocket | Courier booking, tracking updates, COD settlements |
 | Messages | WhatsApp Business API through a provider; email through Resend or SES | Order updates |
@@ -43,7 +43,9 @@ All GCP resources live in `asia-south1` (Mumbai).
 - **Cloud Run:** the API keeps at least one instance running, so checkout never waits for a cold start. Maximum instances are capped to fit the database's connection limit.
 - **API traffic only through the load balancer** (Cloud Run ingress: internal + load balancer), so nothing bypasses Cloud Armor.
 - **Access:** database on private IP only, each service account gets only the permissions it needs, all keys in Secret Manager.
-- **OTP abuse:** India-only SMS, App Check, and limits per phone number and per IP address.
+- **OTP abuse:** India-only numbers, reCAPTCHA before a code is sent, limits per phone number and per IP address, a daily cap on codes sent, and at most 5 tries per code.
+- **Sessions:** a random token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie on the shop's domain; the database stores only its SHA-256 hash. Logging out deletes the session at once.
+- **OTP provider:** behind one interface in the backend. Once we have business registration (Udyam/GST), move to 2Factor or MSG91 with our own DLT sender (about ₹0.16 a code, branded "Khurafaati") or WhatsApp codes, without changing the shop.
 - **Admin:** behind Identity-Aware Proxy with 2-step verification; every admin action is logged.
 - **Backups:** point-in-time recovery on, and a restore tested before launch.
 - **Privacy:** consent, deletion requests and breach reporting handled as India's DPDP Act requires.
@@ -90,3 +92,4 @@ Before launch, the shop moves to GCP, in each environment's project like the API
 | 2026-12-17 | NestJS on its Node adapter instead of Fastify | Nest 12 recommends it: about 5% faster than Fastify, and the default from Nest 13 |
 | 2026-12-19 | Shop on Vercel until launch, as the staging shop; moves to Cloud Run + Cloud CDN on our own domain at launch | Keep everything in one GCP account (one bill, console and set of logs), as the API and admin already are |
 | 2026-12-19 | Accounts (OTP login) moved before the money path; login required to order; phone OTP is the only login | Every order belongs to a verified phone number from day one (fewer fake COD orders), and checkout can use saved addresses |
+| 2026-12-21 | Login codes through Message Central VerifyNow instead of Firebase phone auth; our own sessions in Postgres instead of Firebase; reCAPTCHA instead of App Check; OTP limits in Postgres until Memorystore arrives at launch | Firebase SMS costs about ₹6 a code; the cheaper Indian providers need DLT registration, which needs business documents we don't have yet. Without Firebase sending codes, its sessions only added hops and capped a login at 14 days |
