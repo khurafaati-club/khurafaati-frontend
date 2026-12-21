@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -30,7 +31,11 @@ export const getCustomer = cache(async (): Promise<Customer | null> => {
   const url = backendUrl("/me");
   if (!token || !url) return null;
 
-  const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
   if (res.status === 401) return null;
   if (!res.ok) throw new Error(`Account API answered ${res.status} for GET /me`);
   return (await res.json()) as Customer;
@@ -43,12 +48,46 @@ export async function requireCustomer(returnTo: string) {
   return customer;
 }
 
-/** Where to go after logging in: a path on this site only, never another website. */
+/**
+ * Where to go after logging in: a path on this site only, never another website. Browsers drop
+ * tabs and newlines from addresses and read a backslash as "/", so "/%09/evil.example" would
+ * leave the site: anything with those characters is refused, and the path is rebuilt from a
+ * parsed URL that must stay on this origin.
+ */
 export function safeNext(next: unknown) {
-  if (typeof next !== "string" || !/^\/(?![/\\])/.test(next) || next.includes("\\") || next.startsWith("/login")) {
-    return "/account";
+  const fallback = "/account";
+  if (typeof next !== "string" || !next.startsWith("/") || /[\u0000-\u001F\u007F\\]/.test(next)) return fallback;
+  const base = "https://shop.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return fallback;
   }
-  return next;
+  if (url.origin !== base || url.pathname.startsWith("/login")) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * What the login page needs from the backend: its reCAPTCHA site key, or null when reCAPTCHA is
+ * off. Kept for an hour; when the backend can't be asked, null, which isn't kept.
+ */
+export async function getRecaptchaSiteKey(): Promise<string | null> {
+  try {
+    return (await fetchLoginSettings()).recaptchaSiteKey;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchLoginSettings(): Promise<{ recaptchaSiteKey: string | null }> {
+  "use cache";
+  cacheLife("hours");
+  const url = backendUrl("/auth/settings");
+  if (!url) return { recaptchaSiteKey: null };
+  const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+  if (!res.ok) throw new Error(`Account API answered ${res.status} for GET /auth/settings`);
+  return (await res.json()) as { recaptchaSiteKey: string | null };
 }
 
 export async function startSession(token: string) {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/LoginForm";
-import { getCustomer, safeNext } from "@/lib/session";
+import { getCustomer, getRecaptchaSiteKey, safeNext } from "@/lib/session";
 import { ui } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Login or sign up", robots: { index: false } };
@@ -47,7 +47,7 @@ export default function LoginPage(props: PageProps<"/login">) {
 
 async function Form({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const next = safeNext((await searchParams).next);
-  // Already logged in: nothing to do here.
-  if (await getCustomer()) redirect(next);
-  return <LoginForm next={next} />;
+  // Already logged in: nothing to do here. If the backend can't say, show the form anyway.
+  if (await getCustomer().catch(() => null)) redirect(next);
+  return <LoginForm next={next} recaptchaSiteKey={await getRecaptchaSiteKey()} />;
 }

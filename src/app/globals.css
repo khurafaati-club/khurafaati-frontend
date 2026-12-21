@@ -82,3 +82,9 @@
     transform: none;
   }
 }
+
+/* reCAPTCHA's floating badge would follow the visitor around the site after the login page; the
+   login form shows Google's notice instead, which Google allows. */
+.grecaptcha-badge {
+  visibility: hidden;
+}

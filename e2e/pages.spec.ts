@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { stubRecaptcha } from "./recaptcha";
+
+// /login loads Google's reCAPTCHA script; tests never call Google.
+test.beforeEach(({ page }) => stubRecaptcha(page));
 
 const PAGES = [
   "/",

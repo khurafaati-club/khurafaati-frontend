@@ -7,12 +7,17 @@ import { backendUrl, safeNext, startSession } from "@/lib/session";
 export type Failure = { ok: false; message: string; retryAfterSeconds?: number; attemptsLeft?: number };
 export type CodeSent = { ok: true; requestId: string; resendAfterSeconds: number };
 
-/** Asks the backend to text a login code to +91 `phone`. */
-export async function sendCode(phone: string): Promise<CodeSent | Failure> {
+/** Asks the backend to text a login code to +91 `phone`, with the page's reCAPTCHA token. */
+export async function sendCode(phone: string, captchaToken?: string): Promise<CodeSent | Failure> {
   const h = await headers();
-  // The browser's address, for the backend's per-network limit. Vercel sets x-real-ip.
+  // The browser's address and user agent: for the per-network limit and reCAPTCHA's assessment.
+  // Vercel sets x-real-ip.
   const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  const res = await callBackend("/auth/otp", { phone }, { "x-client-ip": ip });
+  const res = await callBackend(
+    "/auth/otp",
+    captchaToken ? { phone, captchaToken } : { phone },
+    { "x-client-ip": ip, "x-client-user-agent": h.get("user-agent") ?? "" },
+  );
   if (!res.ok) return res;
   return { ok: true, requestId: String(res.body.requestId), resendAfterSeconds: Number(res.body.resendAfterSeconds) };
 }

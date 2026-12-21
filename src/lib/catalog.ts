@@ -7,22 +7,24 @@ import type { Product } from "./products";
 /**
  * Every product on sale, in display order, from the backend's catalogue API.
  *
- * Cached for a minute and refreshed in the background, so pages stay fast and the API
- * sees about one request a minute, not one per visitor. Stock is checked again at checkout.
- * If the API fails, the last good list keeps being served; at build time the build fails
- * rather than publish a shop without products.
+ * Refreshed in the background about once a minute, so pages stay fast and the API sees about one
+ * request a minute, not one per visitor. Stock is checked again at checkout. If the API fails,
+ * the last good list keeps being served for up to a week; a request that has to wait for the API
+ * gives up after 5 seconds. At build time the build fails rather than publish a shop without
+ * products. An admin change is shown at once (app/api/revalidate).
  *
  * Until CATALOG_API_URL is set (the backend isn't deployed yet), the built-in list is used.
  */
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
-  cacheLife("minutes");
+  // stale 5 min in the browser, refreshed after 1 min, kept up to 7 days if the API is down.
+  cacheLife({ stale: 300, revalidate: 60, expire: 7 * 24 * 60 * 60 });
   cacheTag("catalog");
 
   const base = process.env.CATALOG_API_URL;
   if (!base) return BUILTIN_PRODUCTS;
 
-  const res = await fetch(`${base.replace(/\/$/, "")}/products`);
+  const res = await fetch(`${base.replace(/\/$/, "")}/products`, { signal: AbortSignal.timeout(5_000) });
   if (!res.ok) throw new Error(`Catalogue API answered ${res.status} for GET /products`);
   const body = (await res.json()) as ApiProductList;
   return body.items.map(fromApi);

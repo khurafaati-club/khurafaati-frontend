@@ -1,6 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { stubRecaptcha } from "./recaptcha";
 
 // e2e/mock-api.ts accepts 123456 for every number except 9000000429 (wait) and 9000000503 (SMS off).
+
+test.beforeEach(({ page }) => stubRecaptcha(page));
 
 // Next.js keeps an empty role="alert" of its own (the route announcer), so match by text.
 const alert = (page: Page, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text });
@@ -85,11 +88,35 @@ test("after logging in, a logged-in visit to /login goes straight on", async ({ 
   await expect(page).toHaveURL(/\/wishlist$/);
 });
 
-test("?next= can only point at this site", async ({ page }) => {
-  await page.goto("/login?next=https://evil.example/steal");
-  await requestCode(page, "9876500003");
-  await page.getByRole("textbox", { name: "Digit 1" }).waitFor();
-  await page.keyboard.type("123456");
-  await page.getByRole("button", { name: "Verify & continue" }).click();
-  await expect(page).toHaveURL(/localhost:\d+\/account$/);
+for (const next of ["https://evil.example/steal", "//evil.example", "/%09/evil.example", "/%5Cevil.example", "/\\evil.example"]) {
+  test(`?next=${next} can't lead off the site`, async ({ page }) => {
+    await page.goto(`/login?next=${next}`);
+    await requestCode(page, "9876500003");
+    await page.getByRole("textbox", { name: "Digit 1" }).waitFor();
+    await page.keyboard.type("123456");
+    await page.getByRole("button", { name: "Verify & continue" }).click();
+    await expect(page).toHaveURL(/localhost:\d+\/account$/);
+  });
+}
+
+test("a path on this site keeps its query", async ({ page }) => {
+  await login(page);
+  await page.goto("/login?next=/shop?category=hoodie");
+  await expect(page).toHaveURL(/\/shop\?category=hoodie$/);
+});
+
+test("Send code carries a reCAPTCHA token, and Google's notice is shown", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByText("Protected by reCAPTCHA")).toBeVisible();
+  // The mock backend refuses a code request without the stand-in's token.
+  await requestCode(page, "9876500004");
+  await expect(page.getByRole("textbox", { name: "Digit 1" })).toBeVisible();
+});
+
+test("if the robot check can't load, the page says so", async ({ page }) => {
+  await page.unrouteAll();
+  await stubRecaptcha(page, { broken: true });
+  await page.goto("/login");
+  await requestCode(page, "9876500005");
+  await expect(alert(page, "couldn't load the robot check")).toBeVisible({ timeout: 10_000 });
 });

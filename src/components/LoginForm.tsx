@@ -1,5 +1,6 @@
 "use client";
 
+import Script from "next/script";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendCode, verifyCode } from "@/app/login/actions";
 import { ui } from "@/lib/ui";
@@ -7,11 +8,27 @@ import { ui } from "@/lib/ui";
 const DIGITS = 6;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+type Grecaptcha = {
+  enterprise: { ready(callback: () => void): void; execute(siteKey: string, options: { action: string }): Promise<string> };
+};
+
+/** A reCAPTCHA token for "Send code", once Google's script (loaded below) is ready. */
+async function recaptchaToken(siteKey: string) {
+  for (let waited = 0; !(window as { grecaptcha?: Grecaptcha }).grecaptcha; waited += 100) {
+    if (waited >= 5_000) throw new Error("reCAPTCHA didn't load");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  const { enterprise } = (window as unknown as { grecaptcha: Grecaptcha }).grecaptcha;
+  await new Promise<void>((resolve) => enterprise.ready(resolve));
+  return enterprise.execute(siteKey, { action: "send_code" });
+}
+
 /**
- * Phone + OTP login. The backend texts the code (Message Central) and checks it; on success the
- * server action sets the session cookie and moves on to `next`.
+ * Phone + OTP login. Google reCAPTCHA vouches that a person asked (when the backend has it on),
+ * the backend texts the code (Message Central) and checks it; on success the server action sets
+ * the session cookie and moves on to `next`.
  */
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaSiteKey: string | null }) {
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [requestId, setRequestId] = useState("");
@@ -30,7 +47,16 @@ export function LoginForm({ next }: { next: string }) {
   function requestCode() {
     setError("");
     startTransition(async () => {
-      const res = await sendCode(phone);
+      let token: string | undefined;
+      if (recaptchaSiteKey) {
+        try {
+          token = await recaptchaToken(recaptchaSiteKey);
+        } catch {
+          setError("We couldn't load the robot check. Please refresh the page and try again.");
+          return;
+        }
+      }
+      const res = await sendCode(phone, token);
       if (!res.ok) {
         setError(res.message);
         if (res.retryAfterSeconds) setSeconds(res.retryAfterSeconds);
@@ -76,6 +102,7 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <div className={`${ui.card} mt-6 p-5 shadow-[6px_6px_0_#1F2233] sm:p-6`}>
+      {recaptchaSiteKey ? <Script src={`https://www.google.com/recaptcha/enterprise.js?render=${recaptchaSiteKey}`} strategy="afterInteractive" /> : null}
       {step === "phone" ? (
         <form
           onSubmit={(e) => {
@@ -173,6 +200,20 @@ export function LoginForm({ next }: { next: string }) {
           {errorNote}
         </form>
       )}
+      {recaptchaSiteKey ? (
+        // Google's badge is hidden (globals.css), so its required notice goes here instead.
+        <p className="mt-4 text-xs text-muted">
+          Protected by reCAPTCHA. Google&apos;s{" "}
+          <a href="https://policies.google.com/privacy" className="underline">
+            Privacy Policy
+          </a>{" "}
+          and{" "}
+          <a href="https://policies.google.com/terms" className="underline">
+            Terms of Service
+          </a>{" "}
+          apply.
+        </p>
+      ) : null}
     </div>
   );
 }

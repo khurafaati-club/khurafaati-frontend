@@ -6,7 +6,8 @@
  * a product sold out in every size (Power Up), and a priced product (Hey Duck, ₹799).
  *
  * Login: every number gets the code 123456, except 9000000429 (too many codes: wait 42 s)
- * and 9000000503 (SMS switched off).
+ * and 9000000503 (SMS switched off). reCAPTCHA is on: "Send code" needs the token the tests'
+ * stand-in for Google's script hands out (e2e/recaptcha.ts).
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
@@ -52,8 +53,13 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(body));
   };
 
+  if (req.method === "GET" && url.pathname === "/auth/settings") return send(200, { recaptchaSiteKey: "mock-site-key" });
   if (req.method === "POST" && url.pathname === "/auth/otp") {
-    const digits = String((await readJson(req)).phone ?? "").replace(/\D/g, "").slice(-10);
+    const body = await readJson(req);
+    if (body.captchaToken !== "mock-captcha-token") {
+      return send(400, { statusCode: 400, message: "We couldn't confirm you're a person. Please refresh the page and try again." });
+    }
+    const digits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(digits)) return send(400, { statusCode: 400, message: ["Enter a 10-digit Indian mobile number"] });
     if (digits === "9000000429") return send(429, { statusCode: 429, message: "Please wait a moment before asking for another code.", retryAfterSeconds: 42 });
     if (digits === "9000000503") return send(503, { statusCode: 503, message: "Login by SMS isn't switched on yet." });
