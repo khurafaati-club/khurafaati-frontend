@@ -75,7 +75,7 @@ test("after logging in, a logged-in visit to /login goes straight on", async ({ 
   await expect(page).toHaveURL(/\/wishlist$/);
 });
 
-for (const next of ["https://evil.example/steal", "//evil.example", "/%09/evil.example", "/%5Cevil.example", "/\\evil.example"]) {
+for (const next of ["https://evil.example/steal", "//evil.example", "/%09/evil.example", "/%5Cevil.example", "/.//evil.example", "/x/..//evil.example", "/%2e//evil.example", "/\\evil.example"]) {
   test(`?next=${next} can't lead off the site`, async ({ page }) => {
     await page.goto(`/login?next=${next}`);
     await requestCode(page, "9876500003");
