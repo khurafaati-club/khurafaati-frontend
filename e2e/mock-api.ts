@@ -8,6 +8,10 @@
  * Login: every number gets the code 123456, except 9000000429 (too many codes: wait 42 s)
  * and 9000000503 (SMS switched off). reCAPTCHA is on: "Send code" needs the token the tests'
  * stand-in for Google's script hands out (e2e/recaptcha.ts).
+ *
+ * Account: each login starts with an empty profile and no addresses, so tests don't share data.
+ * Up to 3 addresses (the backend allows 10). Like the backend, it refuses an email without a dot
+ * in its domain, which the browser's own check lets through.
  */
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
@@ -34,13 +38,16 @@ const port = Number(process.env.MOCK_API_PORT ?? 4100);
 
 const MOCK_CODE = "123456";
 const requests = new Map<string, { phone: string; attemptsLeft: number }>();
-const sessions = new Map<string, string>(); // token → phone
+type Address = { id: number; isDefault: boolean } & Record<string, unknown>;
+type Account = { phone: string; name: string | null; email: string | null; addresses: Address[] };
+const sessions = new Map<string, Account>(); // by token
+let lastAddressId = 0;
 
 async function readJson(req: IncomingMessage) {
   let raw = "";
   for await (const chunk of req) raw += chunk;
   try {
-    return JSON.parse(raw) as Record<string, string>;
+    return JSON.parse(raw) as Record<string, string | null>;
   } catch {
     return {};
   }
@@ -60,7 +67,7 @@ createServer(async (req, res) => {
       return send(400, { statusCode: 400, message: "We couldn't confirm you're a person. Please refresh the page and try again." });
     }
     const digits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
-    if (!/^[6-9]\d{9}$/.test(digits)) return send(400, { statusCode: 400, message: ["Enter a 10-digit Indian mobile number"] });
+    if (!/^[6-9]\d{9}$/.test(digits)) return send(400, { statusCode: 400, message: ["phone: Enter a 10-digit Indian mobile number"] });
     if (digits === "9000000429") return send(429, { statusCode: 429, message: "Please wait a moment before asking for another code.", retryAfterSeconds: 42 });
     if (digits === "9000000503") return send(503, { statusCode: 503, message: "Login by SMS isn't switched on yet." });
     const requestId = randomUUID();
@@ -69,21 +76,53 @@ createServer(async (req, res) => {
   }
   if (req.method === "POST" && url.pathname === "/auth/otp/verify") {
     const { requestId, code } = await readJson(req);
-    const request = requests.get(requestId);
+    const request = requests.get(String(requestId));
     if (!request || request.attemptsLeft === 0) return send(410, { statusCode: 410, message: "This code has expired. Please ask for a new one." });
     if (code !== MOCK_CODE) {
       request.attemptsLeft--;
       return send(400, { statusCode: 400, message: "That code isn't right.", attemptsLeft: request.attemptsLeft });
     }
-    requests.delete(requestId);
+    requests.delete(String(requestId));
     const token = randomUUID().replaceAll("-", "") + "abcdefghijk"; // 43 characters, like the real ones
-    sessions.set(token, request.phone);
+    sessions.set(token, { phone: request.phone, name: null, email: null, addresses: [] });
     return send(200, { token, expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(), customer: { phone: request.phone, isNew: true } });
   }
   const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "")?.[1] ?? "";
-  if (req.method === "GET" && url.pathname === "/me") {
-    const phone = sessions.get(token);
-    return phone ? send(200, { phone, memberSince: "2026-12-21T10:00:00.000Z" }) : send(401, { statusCode: 401, message: "Please log in." });
+  if (url.pathname === "/me" || url.pathname.startsWith("/me/")) {
+    const account = sessions.get(token);
+    if (!account) return send(401, { statusCode: 401, message: "Please log in." });
+    const profile = () => send(200, { phone: account.phone, name: account.name, email: account.email, memberSince: "2026-12-21T10:00:00.000Z" });
+    if (url.pathname === "/me") {
+      if (req.method === "GET") return profile();
+      const { name, email } = await readJson(req);
+      if (email && !/@.+\../.test(email)) return send(400, { statusCode: 400, message: ["email: Enter a valid email address"] });
+      Object.assign(account, { name, email });
+      return profile();
+    }
+
+    const [, id, action] = /^\/me\/addresses(?:\/(\d+)(?:\/(default))?)?$/.exec(url.pathname) ?? [];
+    const { addresses } = account;
+    const setDefault = (chosen?: Address) => addresses.forEach((a) => (a.isDefault = a === chosen));
+    if (!id && req.method === "GET") {
+      const items = [...addresses].sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || b.id - a.id);
+      return send(200, { items, limit: 3, states: ["Delhi", "Goa", "Karnataka", "Maharashtra"] });
+    }
+    if (!id && req.method === "POST") {
+      const address = { ...(await readJson(req)), id: ++lastAddressId, isDefault: addresses.length === 0 };
+      addresses.push(address);
+      return send(201, address);
+    }
+    const address = addresses.find((a) => a.id === Number(id));
+    if (!address) return send(404, { statusCode: 404, message: "That address no longer exists." });
+    if (action === "default") setDefault(address);
+    else if (req.method === "PUT") Object.assign(address, await readJson(req));
+    else if (req.method === "DELETE") {
+      addresses.splice(addresses.indexOf(address), 1);
+      if (address.isDefault) setDefault(addresses.at(-1));
+      res.writeHead(204).end();
+      return;
+    }
+    return send(200, address);
   }
   if (req.method === "POST" && url.pathname === "/auth/logout") {
     if (!sessions.delete(token)) return send(401, { statusCode: 401, message: "Please log in." });

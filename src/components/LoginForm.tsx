@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendCode, verifyCode } from "@/app/login/actions";
 import { ui } from "@/lib/ui";
+import { useHydrated } from "@/lib/use-hydrated";
 
 const DIGITS = 6;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -36,6 +37,8 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const hydrated = useHydrated();
+  const phoneBox = useRef<HTMLInputElement>(null);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -44,7 +47,8 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
     return () => window.clearTimeout(t);
   }, [seconds]);
 
-  function requestCode() {
+  function requestCode(number: string) {
+    setPhone(number);
     setError("");
     startTransition(async () => {
       let token: string | undefined;
@@ -56,7 +60,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
           return;
         }
       }
-      const res = await sendCode(phone, token);
+      const res = await sendCode(number, token);
       if (!res.ok) {
         setError(res.message);
         if (res.retryAfterSeconds) setSeconds(res.retryAfterSeconds);
@@ -107,7 +111,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            requestCode();
+            requestCode(phoneBox.current!.value.replace(/\D/g, ""));
           }}
           className="flex flex-col gap-4"
         >
@@ -123,9 +127,12 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
                 pattern="[6-9][0-9]{9}"
                 title="A 10-digit Indian mobile number"
                 maxLength={10}
-                value={phone}
+                // Not a controlled input: a number typed or autofilled before the page's code has
+                // loaded would be lost. It's read from the box when "Send code" is pressed.
+                ref={phoneBox}
+                defaultValue={phone}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/\D/g, ""));
+                  e.target.value = e.target.value.replace(/\D/g, "");
                   // A wait applies to the number it was for; the backend says again if it still applies.
                   setSeconds(0);
                   setError("");
@@ -134,7 +141,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
               />
             </span>
           </label>
-          <button type="submit" disabled={pending || seconds > 0} className={`${ui.btnInk} disabled:cursor-not-allowed disabled:opacity-50`}>
+          <button type="submit" disabled={!hydrated || pending || seconds > 0} className={`${ui.btnInk} disabled:cursor-not-allowed disabled:opacity-50`}>
             {pending ? "Sending…" : seconds > 0 ? `Try again in ${clock(seconds)}` : "Send code"}
           </button>
           {errorNote}
@@ -189,7 +196,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
                 Resend code in <strong className="text-ink">{clock(seconds)}</strong>
               </span>
             ) : (
-              <button type="button" onClick={requestCode} disabled={pending} className="font-extrabold underline">
+              <button type="button" onClick={() => requestCode(phone)} disabled={pending} className="font-extrabold underline">
                 Resend code
               </button>
             )}

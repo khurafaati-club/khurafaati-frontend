@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { login, requestCode } from "./login";
 import { stubRecaptcha } from "./recaptcha";
 
 // e2e/mock-api.ts accepts 123456 for every number except 9000000429 (wait) and 9000000503 (SMS off).
@@ -7,20 +8,6 @@ test.beforeEach(({ page }) => stubRecaptcha(page));
 
 // Next.js keeps an empty role="alert" of its own (the route announcer), so match by text.
 const alert = (page: Page, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text });
-
-async function requestCode(page: Page, phone: string) {
-  await page.getByRole("textbox", { name: /Mobile number/ }).fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
-}
-
-async function login(page: Page, phone = "9876543210") {
-  await page.goto("/login");
-  await requestCode(page, phone);
-  await page.getByRole("textbox", { name: "Digit 1" }).waitFor();
-  await page.keyboard.type("123456");
-  await page.getByRole("button", { name: "Verify & continue" }).click();
-  await expect(page).toHaveURL(/\/account$/);
-}
 
 test("My account asks for a login, then shows the account after the OTP", async ({ page }) => {
   await page.goto("/account");
@@ -119,4 +106,21 @@ test("if the robot check can't load, the page says so", async ({ page }) => {
   await page.goto("/login");
   await requestCode(page, "9876500005");
   await expect(alert(page, "couldn't load the robot check")).toBeVisible({ timeout: 10_000 });
+});
+
+test("a number typed before the page has finished loading isn't lost", async ({ page }) => {
+  // Hold the page's code back, as a slow phone would, while the number goes in.
+  let codeArrives = () => {};
+  const held = new Promise<void>((resolve) => (codeArrives = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/login", { waitUntil: "commit" });
+  await page.getByRole("textbox", { name: /Mobile number/ }).fill("9876500006");
+  await expect(page.getByRole("button", { name: "Send code" })).toBeDisabled();
+
+  codeArrives();
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByText("+91 9876500006")).toBeVisible();
 });

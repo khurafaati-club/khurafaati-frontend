@@ -37,7 +37,11 @@ export default function PrivacyPolicyPage() {
       </PolicySection>
       <PolicySection title="Your choices">
         <p>
-          You can ask us to show, correct or delete your data, or to stop marketing messages, by writing to {site.contact.email}. [How long you keep data and your legal basis go here.]
+          You can see and change your name, email and saved addresses any time under{" "}
+          <Link href="/account/profile" className="underline">
+            My account
+          </Link>
+          . You can also ask us to show, correct or delete your data, or to stop marketing messages, by writing to {site.contact.email}. [How long you keep data and your legal basis go here.]
         </p>
       </PolicySection>
       <PolicySection title="Questions or complaints">
