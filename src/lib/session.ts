@@ -67,7 +67,10 @@ export function safeNext(next: unknown) {
     return fallback;
   }
   if (url.origin !== base || url.pathname.startsWith("/login")) return fallback;
-  return `${url.pathname}${url.search}${url.hash}`;
+  // Parsing turns "/.//evil.example" into "//evil.example", which a browser reads as another
+  // website: so the rebuilt path is checked again, the way the browser will read it.
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  return path.startsWith("//") ? fallback : path;
 }
 
 /**
