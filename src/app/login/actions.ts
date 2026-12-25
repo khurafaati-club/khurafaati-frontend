@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { callBackend, type Failure } from "@/lib/backend";
+import { clientIp } from "@/lib/client-ip";
 import { safeNext, startSession } from "@/lib/session";
 
 export type CodeSent = { ok: true; requestId: string; resendAfterSeconds: number };
@@ -11,8 +12,7 @@ export type CodeSent = { ok: true; requestId: string; resendAfterSeconds: number
 export async function sendCode(phone: string, captchaToken?: string): Promise<CodeSent | Failure> {
   const h = await headers();
   // The browser's address and user agent: for the per-network limit and reCAPTCHA's assessment.
-  // Vercel sets x-real-ip.
-  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  const ip = clientIp(h);
   const res = await callBackend("POST", "/auth/otp", {
     body: captchaToken ? { phone, captchaToken } : { phone },
     headers: { "x-client-ip": ip, "x-client-user-agent": h.get("user-agent") ?? "" },

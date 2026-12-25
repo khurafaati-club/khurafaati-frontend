@@ -30,9 +30,10 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `npm run start -- --port ${PORT}`,
-      url: baseURL,
-      env: { CATALOG_API_URL: MOCK_API, REVALIDATE_CALLER: "api-runtime@test.iam.gserviceaccount.com" },
+      command: "npm run start",
+      // As on Cloud Run: drops the pages made at build time, so the tests open refreshed ones.
+      url: `${baseURL}/api/ready`,
+      env: { PORT: String(PORT), CATALOG_API_URL: MOCK_API, REVALIDATE_CALLER: "api-runtime@test.iam.gserviceaccount.com" },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

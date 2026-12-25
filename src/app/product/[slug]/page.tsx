@@ -9,6 +9,10 @@ import { categoryLabel, CATEGORIES, formatPrice } from "@/lib/products";
 import { site } from "@/lib/site";
 import { SIZE_CHART } from "@/lib/size-chart";
 
+// After the product list is refreshed, the first visitor waits a moment while the page is rebuilt.
+// Without this, Next.js refuses to rebuild a page with a [part] in its address on a visit: a 500.
+export const instant = false;
+
 export async function generateStaticParams() {
   return (await getCatalog()).map((p) => ({ slug: p.slug }));
 }

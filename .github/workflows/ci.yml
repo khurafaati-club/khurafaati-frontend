@@ -4,12 +4,15 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Deploy runs these same checks first and deploys only if they pass.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is "Deploy" when called from there, so Deploy's run never cancels this one.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,3 +42,16 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The image builds, starts and shows the shop
+        run: |
+          docker build -t web:ci .
+          # With a backend that can't be reached, the shop must still show the products it was built with.
+          docker run -d --name web -p 8080:8080 -e CATALOG_API_URL=http://localhost:1 web:ci
+          for _ in $(seq 1 30); do curl -sf localhost:8080/api/ready && break; sleep 1; done
+          curl -sf localhost:8080/shop | grep -q "Hey Duck"
+          curl -sfI localhost:8080/products/hey-duck.jpg | grep -qi "content-type: image/jpeg"

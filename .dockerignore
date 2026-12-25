@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+test-results
+playwright-report
+.git
+.github
+.claude
+.env
+.env.*
+*.md
+# The deploy job's Google sign-in writes its credentials into this folder; the build must not see them.
+gha-creds-*.json
