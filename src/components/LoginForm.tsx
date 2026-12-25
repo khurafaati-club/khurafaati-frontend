@@ -3,11 +3,17 @@
 import Script from "next/script";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendCode, verifyCode } from "@/app/login/actions";
+import { reachServer } from "@/lib/reach-server";
 import { ui } from "@/lib/ui";
 import { useHydrated } from "@/lib/use-hydrated";
 
 const DIGITS = 6;
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const two = (n: number) => String(n).padStart(2, "0");
+/** 42 → "0:42", 3700 → "1:01:40": the daily limit can mean a wait of hours. */
+const clock = (s: number) => {
+  const [h, m] = [Math.floor(s / 3600), Math.floor((s % 3600) / 60)];
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+};
 
 type Grecaptcha = {
   enterprise: { ready(callback: () => void): void; execute(siteKey: string, options: { action: string }): Promise<string> };
@@ -60,7 +66,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
           return;
         }
       }
-      const res = await sendCode(number, token);
+      const res = await reachServer(sendCode(number, token));
       if (!res.ok) {
         setError(res.message);
         if (res.retryAfterSeconds) setSeconds(res.retryAfterSeconds);
@@ -78,7 +84,7 @@ export function LoginForm({ next, recaptchaSiteKey }: { next: string; recaptchaS
     setError("");
     startTransition(async () => {
       // Only comes back on failure: success redirects.
-      const res = await verifyCode(requestId, code.join(""), next);
+      const res = await reachServer(verifyCode(requestId, code.join(""), next));
       setError(res.message);
       setCode(Array(DIGITS).fill(""));
       boxes.current[0]?.focus();

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { type AddressInput, deleteAddress, makeDefaultAddress, saveAddress, type Saved } from "@/app/account/actions";
 import type { Address, AddressBook as Book } from "@/lib/addresses";
+import { reachServer } from "@/lib/reach-server";
 import { ui } from "@/lib/ui";
 import { Field, TextField } from "./Field";
 
@@ -20,7 +21,7 @@ export function AddressBook({ items, limit, states, customer }: Props) {
   function run(change: () => Promise<Saved>) {
     setError("");
     startTransition(async () => {
-      const res = await change();
+      const res = await reachServer(change());
       if (!res.ok) setError(res.message);
       setAsking(null);
     });
@@ -121,7 +122,7 @@ function AddressForm({ address, initial, states, onClose }: { address?: Address;
     setErrors({});
     setError("");
     startTransition(async () => {
-      const res = await saveAddress(address?.id ?? null, input);
+      const res = await reachServer(saveAddress(address?.id ?? null, input));
       if (res.ok) return onClose();
       setErrors(res.fields ?? {});
       setError(res.fields ? "Please fix the marked fields." : res.message);

@@ -172,7 +172,7 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 | File | Role |
 | --- | --- |
 | `src/main.ts` | Starts the backend on its port (4000 on a laptop, 8080 on Cloud Run), with Google-style logs |
-| `src/instrument.ts` | Loaded first: connects Sentry, which reports errors to us |
+| `src/instrument.ts` | Loaded first: connects Sentry, which reports errors to us. It never sends what customers typed (names, addresses, login codes) |
 | `src/setup-app.ts` | Security headers, which websites may call it (CORS), input checking, clean shutdown, the `/docs` page |
 | `src/app.module.ts` | The table of contents: plugs in settings, database, health, catalogue, admin, login and account |
 | `src/config/env.ts` | Every setting the backend reads, checked at start-up. A missing or wrong setting stops it before it serves anyone |
@@ -226,7 +226,7 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 
 The protections, so nobody can run up the SMS bill or lock customers out:
 - reCAPTCHA before every SMS
-- one code per number per minute, 5 per number and 20 per network per hour
+- one code per number per minute, 5 per number and 20 per network per hour, and 10 SMS per number per day
 - a daily cap on SMS to new numbers, and a separate one for existing customers, so a bot trying random numbers can only block sign-ups, never customers logging in
 - 5 tries per code, which expires after 5 minutes
 
@@ -394,6 +394,7 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | Contact, bulk orders | `/contact`, `/bulk-orders` | `ContactForm`, `BulkQuoteForm` | Opens the visitor's email app for now |
 | About | `/about` | `app/about/page.tsx` | Yes |
 | Policies: privacy, refunds, returns, shipping, terms | `/policies/...` | `PolicyLayout` | Yes, with values to fill in |
+| "We couldn't load this page" | any `/account` page | `app/account/error.tsx` | Yes: shown when the backend is down or too slow, with a Try again button |
 | "Page not found" | any wrong address | `app/not-found.tsx` | Yes |
 | Ready check (not a page) | `/api/ready` | `app/api/ready/route.ts` | Yes: Google Cloud asks it before a fresh copy of the shop takes visitors, and it throws out the old product list |
 | Refresh door (not a page) | `/api/revalidate` | `app/api/revalidate/route.ts`, `lib/revalidate-auth.ts` | Yes, only the backend may use it |
@@ -439,6 +440,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `products.ts` | What a product is (name, type, sizes, price) and small helpers |
 | `revalidate-auth.ts` | The guard of the refresh door: only the backend's Google account passes |
 | `session.ts` | The login cookie: sets and removes it, asks the backend who is logged in and for the reCAPTCHA key, sends logged-out visitors to `/login` and back, and only allows going back to pages on this site |
+| `reach-server.ts` | For the login and account forms: when the connection drops, shows a message and keeps what was typed |
 | `backend.ts` | Sends one request to the backend for the login and account forms, and turns its answer into a message for the customer, field by field |
 | `addresses.ts` | Asks the backend for the customer's saved addresses |
 | `client-ip.ts` | The visitor's real internet address, for the login limits, from the header the host vouches for |
@@ -459,7 +461,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `public/brand/` | Logo and the monkey mascot |
 | `docs/tech-stack.md` | The agreed technology choices, the build order, and every change to them |
 | `docs/guide.md` | This guide |
-| `e2e/*.spec.ts` | 134 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
+| `e2e/*.spec.ts` | 144 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
 | `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/login.ts`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, a helper that logs in, and a stand-in for Google's reCAPTCHA so tests never call Google |
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
 | `vercel.json` | Tells Vercel to run the shop's server code in Mumbai, next to the backend. Without it, Vercel uses Washington in the US, and every login check or save crosses the world twice |
@@ -478,9 +480,9 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 
 | Repo | Checks on every pull request | When merged into `main` | Lands on |
 | --- | --- | --- | --- |
-| `khurafaati-frontend` | Lint, types, build, 134 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
+| `khurafaati-frontend` | Lint, types, build, 144 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
-| `khurafaati-backend` | Lint, types, unit tests, 82 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
+| `khurafaati-backend` | Lint, types, unit tests, 85 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
 | `khurafaati-infra` | Formatting, 26 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.
