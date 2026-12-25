@@ -50,7 +50,8 @@ jobs:
       - name: The image builds, starts and shows the shop
         run: |
           docker build -t web:ci .
-          docker run -d --name web -p 8080:8080 web:ci
+          # With a backend that can't be reached, the shop must still show the products it was built with.
+          docker run -d --name web -p 8080:8080 -e CATALOG_API_URL=http://localhost:1 web:ci
           for _ in $(seq 1 30); do curl -sf localhost:8080/api/ready && break; sleep 1; done
           curl -sf localhost:8080/shop | grep -q "Hey Duck"
           curl -sfI localhost:8080/products/hey-duck.jpg | grep -qi "content-type: image/jpeg"

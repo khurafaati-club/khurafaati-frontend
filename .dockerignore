@@ -9,3 +9,5 @@ playwright-report
 .env
 .env.*
 *.md
+# The deploy job's Google sign-in writes its credentials into this folder; the build must not see them.
+gha-creds-*.json

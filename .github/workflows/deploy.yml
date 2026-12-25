@@ -43,7 +43,7 @@ jobs:
     environment: ${{ github.event_name == 'release' && 'production' || inputs.environment || 'staging' }}
     env:
       REGION: asia-south1
-      IMAGE: asia-south1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/apps/web:${{ github.sha }}
+      IMAGE: asia-south1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/web/web:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 
@@ -71,8 +71,10 @@ jobs:
             --build-arg CATALOG_API_URL="$CATALOG_API_URL" \
             --build-arg NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" .
           docker push "$IMAGE"
+          # Deploy exactly what was just built, by its fingerprint: a tag could be overwritten.
+          echo "BUILT_IMAGE=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE")" >> "$GITHUB_ENV"
 
       # Only the image changes here; settings and scaling are managed by Terraform
       # (khurafaati-infra, modules/environment/web.tf).
       - name: Deploy the shop
-        run: gcloud run deploy web --image="$IMAGE" --region="$REGION" --quiet
+        run: gcloud run deploy web --image="${BUILT_IMAGE:?}" --region="$REGION" --quiet

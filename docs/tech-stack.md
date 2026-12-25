@@ -78,7 +78,7 @@ Image optimisation runs on our instances (sharp); from launch the CDN caches the
 4. **Money path:** cart, checkout, Razorpay, order, order history on the account page, with automated tests.
 5. **Shipping and messages:** Shiprocket booking, order tracking, WhatsApp notifications.
 6. **After-sales and loyalty:** returns, exchanges, club points.
-7. **Launch:** shared cache, load balancer, CDN and our own domain for the shop, k6 load test simulating a drop, security review, go live.
+7. **Launch:** shared cache, load balancer, CDN and our own domain for the shop, a content security policy (once Razorpay's scripts are in), k6 load test simulating a drop, security review, go live.
 
 ## When to revisit
 

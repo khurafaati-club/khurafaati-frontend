@@ -86,7 +86,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `web.tf` | Cloud Run service `web`: the shop, open to everyone | Runs the shop next to the backend. It sleeps when nobody visits, and runs as one copy until the shared cache comes at launch |
 | `admin.tf` | Cloud Run service `admin` with Google sign-in (IAP) switched on, and the list of allowed people | Runs the admin site behind the Google sign-in gate. Only `admin_users` get in. |
 | `storage.tf` | The photo bucket `<project>-media` | Photo storage. Anyone may open a photo but nobody can list the bucket, so hidden products stay hidden. Only the admin site may upload; replaced photos are kept 30 days. |
-| `registry.tf` | Artifact Registry `apps` | A warehouse for packaged versions of the backend and admin. Keeps the newest 20. |
+| `registry.tf` | Artifact Registry `apps` and `web` | Two warehouses for packaged versions: one for the backend and admin, one for the shop. The shop's is apart because its repo is public. Each keeps the newest 20. |
 | `iam.tf` | Seven service accounts and their permissions | An ID badge for each program. `api-runtime` is the backend, `db-migrator` updates tables, `admin-runtime` is the admin site. `github-deployer` deploys the backend and may change only the backend and the `migrate` job; `github-deployer-admin` deploys the admin and may change only the admin site; `github-deployer-web` does the same for the shop. `web-runtime` is the shop itself, and may do nothing at all in Google Cloud. Each badge opens only its own doors. |
 | `github.tf` | Workload Identity Federation for GitHub | Lets GitHub deploy without any stored password. The backend repo may use only its deploy badge and the admin repo only its own, and only from the matching GitHub environment. |
 | `edge.tf` | Load balancer, HTTPS certificate, Cloud Armor rules, fixed IP address | The security gate in front of the backend: rate limits and attack protection. Switches on only when the backend gets its own domain (production). |
@@ -105,7 +105,7 @@ Each environment folder has the same five files.
 | --- | --- | --- |
 | `main.tf` | Uses the recipe with this environment's sizes | Smallest database, 0–3 backend copies, deletion protection off |
 | `variables.tf` | The blanks this environment fills in | `admin_users`, `cors_origins`, `shop_url` |
-| `terraform.tfvars` | The answers to those blanks | Project `khurafaati-staging`, alert email, billing account, ₹2,000 budget, the Vercel shop address, test login number `9999900001` (code `123456`), at most 200 login SMS a day |
+| `terraform.tfvars` | The answers to those blanks | Project `khurafaati-staging`, alert email, billing account, ₹2,000 budget, the Vercel shop address, the test login number and its code, at most 200 login SMS a day |
 | `backend.hcl` | Where Terraform keeps its record of what it built | Bucket `khurafaati-staging-tfstate` |
 | `.terraform.lock.hcl` | Exact plugin versions | Same as above |
 
@@ -381,7 +381,7 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | Product page | `/product/<slug>` | `app/product/[slug]/page.tsx`, `ProductPurchase`, `SizePicker`, `ProductImage` | Yes |
 | Cart | `/cart` | `app/cart/page.tsx`, `CartView` | Yes, kept in the browser |
 | Wishlist | `/wishlist` | `app/wishlist/page.tsx`, `WishlistView` | Yes, kept in the browser |
-| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. Real numbers get an SMS code (Message Central). On staging, the test number 99999 00001 also logs in with code 123456 and no SMS |
+| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. Real numbers get an SMS code (Message Central). On staging, a test number also logs in, with a fixed code and no SMS (both in the infra repo's staging settings, not here: this repo is public) |
 | Checkout and order confirmed | `/checkout`, `/checkout/confirmed` | `CheckoutView` | Preview until step 4 (payments) |
 | My account | `/account` | `app/account/page.tsx`, `app/account/actions.ts`, `AccountFrame`, `AccountNav` | Yes: login required, shows your name, number and Log out. Orders appear after step 4 |
 | Profile | `/account/profile` | `app/account/profile/page.tsx`, `ProfileForm` | Yes: name and email, both optional |
@@ -441,6 +441,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `session.ts` | The login cookie: sets and removes it, asks the backend who is logged in and for the reCAPTCHA key, sends logged-out visitors to `/login` and back, and only allows going back to pages on this site |
 | `backend.ts` | Sends one request to the backend for the login and account forms, and turns its answer into a message for the customer, field by field |
 | `addresses.ts` | Asks the backend for the customer's saved addresses |
+| `client-ip.ts` | The visitor's real internet address, for the login limits, from the header the host vouches for |
 | `use-hydrated.ts` | Keeps a form's button off until the page has finished loading, so an early tap can't lose what was typed |
 | `cart.ts`, `wishlist.ts` | Cart and wishlist, saved in the customer's browser |
 | `site.ts` | Site-wide text in one place: brand name, contact details, policy numbers. `[BRACKETED]` values must be filled in before launch |
@@ -458,7 +459,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `public/brand/` | Logo and the monkey mascot |
 | `docs/tech-stack.md` | The agreed technology choices, the build order, and every change to them |
 | `docs/guide.md` | This guide |
-| `e2e/*.spec.ts` | 126 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
+| `e2e/*.spec.ts` | 134 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
 | `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/login.ts`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, a helper that logs in, and a stand-in for Google's reCAPTCHA so tests never call Google |
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
 | `vercel.json` | Tells Vercel to run the shop's server code in Mumbai, next to the backend. Without it, Vercel uses Washington in the US, and every login check or save crosses the world twice |
@@ -477,7 +478,7 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 
 | Repo | Checks on every pull request | When merged into `main` | Lands on |
 | --- | --- | --- | --- |
-| `khurafaati-frontend` | Lint, types, build, 126 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
+| `khurafaati-frontend` | Lint, types, build, 134 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | Lint, types, unit tests, 82 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
 | `khurafaati-infra` | Formatting, 26 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
