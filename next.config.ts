@@ -5,8 +5,8 @@ import type { NextConfig } from "next";
 const MEDIA_BUCKETS = ["khurafaati-dev-media", "khurafaati-staging-media", "khurafaati-prod-media"];
 
 const nextConfig: NextConfig = {
-  // A self-contained server for the Docker image (see Dockerfile). Vercel packs the site its own way.
-  output: process.env.VERCEL ? undefined : "standalone",
+  // A self-contained server for the Docker image (see Dockerfile).
+  output: "standalone",
   poweredByHeader: false,
   cacheComponents: true,
   images: {

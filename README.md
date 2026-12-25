@@ -43,7 +43,7 @@ Pages read the catalogue from the backend's API (`GET /products` in khurafaati-b
 
 | Setting | Where | Value |
 |---|---|---|
-| `CATALOG_API_URL` | Set by Terraform on Cloud Run; on Vercel, its environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in`. Products and login both use it |
+| `CATALOG_API_URL` | Set by Terraform on Cloud Run (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in`. Products and login both use it |
 
 Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`, so it works before the backend is deployed. When it's set, a build fails if the API is unreachable, rather than publish a shop without products. To run against a local backend: `CATALOG_API_URL=http://localhost:4000 npm run dev`, then log in with the backend's test number (`9999900001`, code `123456` in its `.env.example`). Login needs the backend: without `CATALOG_API_URL` it says it isn't connected.
 
@@ -114,5 +114,3 @@ public/products/        product photos, one per product (named after its slug)
 `.github/workflows/deploy.yml`: a merge to `main` → the `web` Cloud Run service in staging; a published release → production (after approval). It runs the CI checks first and stops if they fail. The image is built with the API address and site address set on the service by Terraform (khurafaati-infra, `modules/environment/web.tf`), so change them there.
 
 Try the image locally: `docker build -t web . && docker run -p 8080:8080 web` (built-in products, since no `CATALOG_API_URL`).
-
-Vercel still builds a preview for every pull request, and `main` at khurafaati-frontend.vercel.app, until the Cloud Run shop is proven.
