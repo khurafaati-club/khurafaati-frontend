@@ -8,6 +8,10 @@ import { getSampleOrder, SAMPLE_ORDERS } from "@/lib/sample-orders";
 
 export const metadata: Metadata = { title: "Exchange or return", robots: { index: false } };
 
+// After the product list (the root layout reads it) is refreshed, the first visitor waits a moment while the page is rebuilt.
+// Without this, Next.js refuses to rebuild a page with a [part] in its address on a visit: a 500.
+export const instant = false;
+
 export function generateStaticParams() {
   return SAMPLE_ORDERS.map((o) => ({ id: o.id }));
 }

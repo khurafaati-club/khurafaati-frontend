@@ -12,7 +12,7 @@ Khurafaati is four code repositories on GitHub:
 
 ```mermaid
 flowchart TD
-    C[Customers] -->|browse, log in, buy| S["Shop website<br/>Vercel · khurafaati-frontend"]
+    C[Customers] -->|browse, log in, buy| S["Shop website<br/>Cloud Run · khurafaati-frontend"]
     Y["You (admin)"] -->|sign in with Google| G["Google sign-in gate (IAP)<br/>only khurafaati.club@gmail.com"]
     G -->|allowed list only| A["Admin site<br/>Cloud Run · khurafaati-admin"]
     S -->|asks for products| B["Backend<br/>Cloud Run · the only way to the data"]
@@ -27,7 +27,7 @@ Customers reach the shop. You reach the admin site through Google sign-in. Both 
 
 | Repo | What it is | Who uses it | Where it runs | Address today |
 | --- | --- | --- | --- | --- |
-| `khurafaati-frontend` | The shop website | Customers | Vercel, until launch | khurafaati-frontend.vercel.app |
+| `khurafaati-frontend` | The shop website | Customers | Google Cloud Run | web-707263684286.asia-south1.run.app (and khurafaati-frontend.vercel.app until the switch) |
 | `khurafaati-admin` | The admin website: products, prices, stock, photos | You | Google Cloud Run, behind Google sign-in | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | The backend: keeps products, stock and the change log, and answers both websites | The two websites, not people | Google Cloud Run | api-dbbln4njpa-el.a.run.app |
 | `khurafaati-infra` | The Google Cloud setup itself, written as code: servers, database, storage, sign-in, alerts | Us, when something about the servers changes | Your laptop or GitHub; it creates things in Google Cloud | — |
@@ -42,7 +42,7 @@ Three rules hold it all together:
 | --- | --- | --- |
 | Google Cloud project | `khurafaati-staging` | `khurafaati-prod` |
 | Data | Test data, safe to experiment | Real products, prices and orders |
-| Shop address | khurafaati-frontend.vercel.app | Your own domain, on Google Cloud |
+| Shop address | web-707263684286.asia-south1.run.app | Your own domain |
 | Database | Smallest shared machine | 2 vCPU / 8 GB, with a standby copy in another zone |
 | Backend copies running | 0 to 3 (sleeps when idle) | 1 to 20 (always awake) |
 
@@ -83,17 +83,18 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `database.tf` | Cloud SQL Postgres 17, the `shop` database, the `migrator` user (password kept in Secret Manager) and the backend's login | The database server, the database inside it, and who may log in. Daily backups and point-in-time recovery are on. |
 | `run.tf` | Cloud Run service `api`, the `migrate` job, and the backend's settings list | Runs the backend. Its "settings card" lives here, including the login settings (SMS provider, test numbers, daily cap): database address, admin account, photo address, shop address. |
 | `login.tf` | The empty safe `message-central-password` in Secret Manager and the backend's permission to read it; a reCAPTCHA key for the shop's domain; an alert when the daily SMS cap is reached | Where the Message Central password lives. Terraform makes the safe but never sees the password: you put it in by hand (infra README, "Turning on login SMS"). On staging it's set up, so real numbers get an SMS; in an environment without it, no SMS goes out and only test numbers can log in. The reCAPTCHA key and the cap alert need nothing by hand. |
+| `web.tf` | Cloud Run service `web`: the shop, open to everyone | Runs the shop next to the backend. It sleeps when nobody visits, and runs as one copy until the shared cache comes at launch |
 | `admin.tf` | Cloud Run service `admin` with Google sign-in (IAP) switched on, and the list of allowed people | Runs the admin site behind the Google sign-in gate. Only `admin_users` get in. |
 | `storage.tf` | The photo bucket `<project>-media` | Photo storage. Anyone may open a photo but nobody can list the bucket, so hidden products stay hidden. Only the admin site may upload; replaced photos are kept 30 days. |
 | `registry.tf` | Artifact Registry `apps` | A warehouse for packaged versions of the backend and admin. Keeps the newest 20. |
-| `iam.tf` | Five service accounts and their permissions | An ID badge for each program. `api-runtime` is the backend, `db-migrator` updates tables, `admin-runtime` is the admin site. `github-deployer` deploys the backend and may change only the backend and the `migrate` job; `github-deployer-admin` deploys the admin and may change only the admin site. Each badge opens only its own doors. |
+| `iam.tf` | Seven service accounts and their permissions | An ID badge for each program. `api-runtime` is the backend, `db-migrator` updates tables, `admin-runtime` is the admin site. `github-deployer` deploys the backend and may change only the backend and the `migrate` job; `github-deployer-admin` deploys the admin and may change only the admin site; `github-deployer-web` does the same for the shop. `web-runtime` is the shop itself, and may do nothing at all in Google Cloud. Each badge opens only its own doors. |
 | `github.tf` | Workload Identity Federation for GitHub | Lets GitHub deploy without any stored password. The backend repo may use only its deploy badge and the admin repo only its own, and only from the matching GitHub environment. |
 | `edge.tf` | Load balancer, HTTPS certificate, Cloud Armor rules, fixed IP address | The security gate in front of the backend: rate limits and attack protection. Switches on only when the backend gets its own domain (production). |
 | `monitoring.tf` | Alert email, uptime check, three alerts, monthly budget | The alarm system. It emails you if the backend is down, gives more than 5 server errors in 5 minutes, the database is overloaded, or spending passes the budget. |
 | `variables.tf` | Every blank in the recipe | The questions each environment must answer: project name, sizes, admin users, shop address, login settings. |
-| `outputs.tf` | Values printed after an apply | Answers you copy elsewhere: the backend and admin addresses, GitHub deploy settings, the account name for Vercel. |
+| `outputs.tf` | Values printed after an apply | Answers you copy elsewhere: the shop, backend and admin addresses, and the GitHub deploy settings. |
 | `versions.tf` | Required Terraform and Google provider versions | Which tool versions the recipe is written for. |
-| `tests/environment.tftest.hcl` | 24 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
+| `tests/environment.tftest.hcl` | 26 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
 | `.terraform.lock.hcl` | Exact versions of the Google plugins | Makes every computer use the very same tool versions. |
 
 ### The order forms: `envs/dev`, `envs/staging`, `envs/prod`
@@ -115,13 +116,13 @@ Production differs only in its answers: a bigger database with a standby copy, a
 | File | Role |
 | --- | --- |
 | `bootstrap/create-project.sh` | Run once per environment. Creates the Google Cloud project inside `khurafaati-club-org`, links billing and makes the bucket for Terraform's record. |
-| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 24 safety checks, and validates all three environments. |
+| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 26 safety checks, and validates all three environments. |
 | `README.md` | First-time setup, the manual sign-in steps for the admin, and how to change things. |
 | `.gitignore` | Keeps Terraform's local working files out of the repo. |
 
 Two things are done by hand, outside Terraform, because Google offers no way to code them:
 - the admin sign-in screen (External audience, test users, custom sign-in client), written down in the infra README
-- the environment variables on Vercel
+- the environment variables on Vercel, until it is switched off
 
 ## Backend (`khurafaati-backend`)
 
@@ -367,7 +368,7 @@ In Next.js, **folders under `src/app/` are web addresses**. Inside a folder:
 
 ## Shop website (`khurafaati-frontend`)
 
-The shop is the website customers use. It is a **Next.js** site on Vercel that reads products from the backend; the cart and wishlist live in the customer's own browser. Login by phone code, the profile and saved addresses work. Checkout, orders and order tracking are finished screens that show sample data until build steps 4 to 6 connect them.
+The shop is the website customers use. It is a **Next.js** site on Google Cloud Run that reads products from the backend; the cart and wishlist live in the customer's own browser. Login by phone code, the profile and saved addresses work. Checkout, orders and order tracking are finished screens that show sample data until build steps 4 to 6 connect them.
 
 Folders under `src/app/` are web addresses, exactly as in the admin site: `page.tsx` is the page, `layout.tsx` the frame around all pages, `[slug]` means "any product".
 
@@ -394,6 +395,7 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | About | `/about` | `app/about/page.tsx` | Yes |
 | Policies: privacy, refunds, returns, shipping, terms | `/policies/...` | `PolicyLayout` | Yes, with values to fill in |
 | "Page not found" | any wrong address | `app/not-found.tsx` | Yes |
+| Ready check (not a page) | `/api/ready` | `app/api/ready/route.ts` | Yes: Google Cloud asks it before a fresh copy of the shop takes visitors, and it throws out the old product list |
 | Refresh door (not a page) | `/api/revalidate` | `app/api/revalidate/route.ts`, `lib/revalidate-auth.ts` | Yes, only the backend may use it |
 
 Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody mistakes sample data for real orders.
@@ -461,11 +463,13 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
 | `vercel.json` | Tells Vercel to run the shop's server code in Mumbai, next to the backend. Without it, Vercel uses Washington in the US, and every login check or save crosses the world twice |
 | `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json` | Settings for browser tests, the code checker and TypeScript |
-| `.github/workflows/ci.yml` | On every pull request: lint, types, build, all browser tests |
+| `Dockerfile`, `.dockerignore`, `scripts/standalone-assets.mjs` | Pack the shop into a container image for Cloud Run, photos and browser files included |
+| `.github/workflows/ci.yml` | On every pull request: lint, types, build, all browser tests, and the container image starting up |
+| `.github/workflows/deploy.yml` | On merge to `main`: run the checks again and stop if they fail, then build the image with this environment's backend address and deploy it to the `web` service |
 | `package.json`, `package-lock.json`, `.nvmrc` | Libraries, commands and the Node.js version |
 | `README.md`, `AGENTS.md` | How to run it; rules for AI coding assistants |
 
-Deploying the shop needs no workflow file: Vercel builds every pull request as a preview and every merge to `main` as the main address.
+Until it is switched off, Vercel also builds every pull request as a preview and every merge to `main` as khurafaati-frontend.vercel.app.
 
 ## How a change goes live
 
@@ -473,10 +477,10 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 
 | Repo | Checks on every pull request | When merged into `main` | Lands on |
 | --- | --- | --- | --- |
-| `khurafaati-frontend` | Lint, types, build, 126 browser tests; Vercel builds a private preview link | Vercel builds and publishes it | khurafaati-frontend.vercel.app |
+| `khurafaati-frontend` | Lint, types, build, 126 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | Lint, types, unit tests, 82 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
-| `khurafaati-infra` | Formatting, 24 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
+| `khurafaati-infra` | Formatting, 26 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.
 

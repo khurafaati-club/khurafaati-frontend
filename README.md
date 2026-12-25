@@ -43,7 +43,7 @@ Pages read the catalogue from the backend's API (`GET /products` in khurafaati-b
 
 | Setting | Where | Value |
 |---|---|---|
-| `CATALOG_API_URL` | Vercel environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in`. Products and login both use it |
+| `CATALOG_API_URL` | Set by Terraform on Cloud Run; on Vercel, its environment variables (server-only, not `NEXT_PUBLIC_`) | The backend's URL, e.g. `https://api.khurafaati.in`. Products and login both use it |
 
 Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`, so it works before the backend is deployed. When it's set, a build fails if the API is unreachable, rather than publish a shop without products. To run against a local backend: `CATALOG_API_URL=http://localhost:4000 npm run dev`, then log in with the backend's test number (`9999900001`, code `123456` in its `.env.example`). Login needs the backend: without `CATALOG_API_URL` it says it isn't connected.
 
@@ -97,7 +97,6 @@ public/products/        product photos, one per product (named after its slug)
 ## Before launch — replace the placeholders
 
 - [ ] **Products** live in the backend's database now: set real names, prices (`null` shows "Price TBA"), stock and descriptions there (through the admin, once it exists).
-- [ ] **`CATALOG_API_URL`** is set on Vercel for production and previews, so the site reads the real catalogue.
 - [ ] **Photos** (`public/products/`): each product's `image` is shown uncropped on a tile coloured `tint`; set `tint` to the photo's background colour. For a tidy grid, export every photo at the same size and backdrop (e.g. 1200×1500). A product without `image` shows a drawn garment (`components/Garment.tsx`).
 - [ ] **Copy** (`src/lib/site.ts`): every `[BRACKETED]` value — announcement, drop name, contact (WhatsApp number and `wa.me` link, email, hours), legal name, address, GSTIN, grievance officer, and the policy numbers (delivery days, fees, exchange window, refund time).
 - [ ] **Bracketed text on pages**: search `src/app` for `[` — story, Club perks, bulk-order prices, policy details.
@@ -108,8 +107,12 @@ public/products/        product photos, one per product (named after its slug)
 - [x] **Login SMS** on staging: real numbers get a code by SMS through Message Central (khurafaati-infra README, "Turning on login SMS").
 - [ ] **Login SMS in production**: the same steps in the prod project before launch, then top up Message Central (credit expires 30 days after a top-up) and set the brand name shown in the SMS.
 - [ ] **Forms**: Contact and bulk-order forms open the visitor's email app; switch them to a form service or your backend if you prefer.
-- [ ] **Domain**: set `NEXT_PUBLIC_SITE_URL` to your live address (used for social share previews).
+- [ ] **Domain**: `NEXT_PUBLIC_SITE_URL` (social share previews) comes from Terraform; point it at your own domain at launch.
 
 ## Deploy
 
-Import this repo on [Vercel](https://vercel.com/new) — it detects Next.js automatically. Every pull request gets its own preview link.
+`.github/workflows/deploy.yml`: a merge to `main` → the `web` Cloud Run service in staging; a published release → production (after approval). It runs the CI checks first and stops if they fail. The image is built with the API address and site address set on the service by Terraform (khurafaati-infra, `modules/environment/web.tf`), so change them there.
+
+Try the image locally: `docker build -t web . && docker run -p 8080:8080 web` (built-in products, since no `CATALOG_API_URL`).
+
+Vercel still builds a preview for every pull request, and `main` at khurafaati-frontend.vercel.app, until the Cloud Run shop is proven.

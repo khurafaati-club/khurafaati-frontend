@@ -5,12 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "node scripts/standalone-assets.mjs",
+    "start": "node .next/standalone/server.js",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "build:e2e": "node e2e/with-mock-api.mjs next build"
+    "build:e2e": "node e2e/with-mock-api.mjs npm run build"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
