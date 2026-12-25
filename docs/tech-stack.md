@@ -16,7 +16,7 @@ When a situation calls for something different, change this file first, in the s
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | Next.js 16 (this repo) | Fast cached pages; dynamic parts stream in |
-| Frontend hosting | **Until launch:** Vercel, where `khurafaati-frontend.vercel.app` is the staging shop, reading the staging API. **From launch:** Cloud Run in Mumbai behind a global load balancer with Cloud CDN, on our own domain ([details](#frontend-hosting-from-launch)) | Vercel keeps things simple while we build; at launch everything runs in one GCP account: one bill, one console, one set of logs |
+| Frontend hosting | **Until launch:** Vercel, where `khurafaati-frontend.vercel.app` is the staging shop, reading the staging API; its server code runs in Mumbai (`vercel.json`), next to the API. **From launch:** Cloud Run in Mumbai behind a global load balancer with Cloud CDN, on our own domain ([details](#frontend-hosting-from-launch)) | Vercel keeps things simple while we build; at launch everything runs in one GCP account: one bill, one console, one set of logs |
 | Backend API | Node + TypeScript, NestJS 12 on its Node adapter, Cloud Run in Mumbai | Same language as the frontend; clear structure for many modules |
 | Database | Cloud SQL PostgreSQL, high availability, private IP only | Transactions for money and stock, SQL for reports |
 | Database code & migrations | Drizzle | Stays close to SQL, which matters for stock locking |

@@ -459,6 +459,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `e2e/*.spec.ts` | 126 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
 | `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/login.ts`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, a helper that logs in, and a stand-in for Google's reCAPTCHA so tests never call Google |
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
+| `vercel.json` | Tells Vercel to run the shop's server code in Mumbai, next to the backend. Without it, Vercel uses Washington in the US, and every login check or save crosses the world twice |
 | `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json` | Settings for browser tests, the code checker and TypeScript |
 | `.github/workflows/ci.yml` | On every pull request: lint, types, build, all browser tests |
 | `package.json`, `package-lock.json`, `.nvmrc` | Libraries, commands and the Node.js version |
