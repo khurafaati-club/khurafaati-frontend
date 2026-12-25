@@ -1,6 +1,6 @@
 # Khurafaati code guide
 
-What every repo, folder and file does, in plain words. Last updated 21 Dec 2026.
+What every repo, folder and file does, in plain words. Last updated 22 Dec 2026.
 Keep this file current: update it in the same pull request as each build step.
 
 ## The big picture
@@ -82,7 +82,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `network.tf` | A private network (VPC), a subnet for Cloud Run, and a private link to Cloud SQL | A private road system. The database lives only here and has no public address. |
 | `database.tf` | Cloud SQL Postgres 17, the `shop` database, the `migrator` user (password kept in Secret Manager) and the backend's login | The database server, the database inside it, and who may log in. Daily backups and point-in-time recovery are on. |
 | `run.tf` | Cloud Run service `api`, the `migrate` job, and the backend's settings list | Runs the backend. Its "settings card" lives here, including the login settings (SMS provider, test numbers, daily cap): database address, admin account, photo address, shop address. |
-| `login.tf` | The empty safe `message-central-password` in Secret Manager and the backend's permission to read it; a reCAPTCHA key for the shop's domain; an alert when the daily SMS cap is reached | Where the Message Central password lives. Terraform makes the safe but never sees the password: you put it in by hand (infra README, "Turning on login SMS"). Until then no SMS goes out and only test numbers can log in. The reCAPTCHA key and the cap alert need nothing by hand. |
+| `login.tf` | The empty safe `message-central-password` in Secret Manager and the backend's permission to read it; a reCAPTCHA key for the shop's domain; an alert when the daily SMS cap is reached | Where the Message Central password lives. Terraform makes the safe but never sees the password: you put it in by hand (infra README, "Turning on login SMS"). On staging it's set up, so real numbers get an SMS; in an environment without it, no SMS goes out and only test numbers can log in. The reCAPTCHA key and the cap alert need nothing by hand. |
 | `admin.tf` | Cloud Run service `admin` with Google sign-in (IAP) switched on, and the list of allowed people | Runs the admin site behind the Google sign-in gate. Only `admin_users` get in. |
 | `storage.tf` | The photo bucket `<project>-media` | Photo storage. Anyone may open a photo but nobody can list the bucket, so hidden products stay hidden. Only the admin site may upload; replaced photos are kept 30 days. |
 | `registry.tf` | Artifact Registry `apps` | A warehouse for packaged versions of the backend and admin. Keeps the newest 20. |
@@ -93,7 +93,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `variables.tf` | Every blank in the recipe | The questions each environment must answer: project name, sizes, admin users, shop address, login settings. |
 | `outputs.tf` | Values printed after an apply | Answers you copy elsewhere: the backend and admin addresses, GitHub deploy settings, the account name for Vercel. |
 | `versions.tf` | Required Terraform and Google provider versions | Which tool versions the recipe is written for. |
-| `tests/environment.tftest.hcl` | 23 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
+| `tests/environment.tftest.hcl` | 24 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
 | `.terraform.lock.hcl` | Exact versions of the Google plugins | Makes every computer use the very same tool versions. |
 
 ### The order forms: `envs/dev`, `envs/staging`, `envs/prod`
@@ -115,7 +115,7 @@ Production differs only in its answers: a bigger database with a standby copy, a
 | File | Role |
 | --- | --- |
 | `bootstrap/create-project.sh` | Run once per environment. Creates the Google Cloud project inside `khurafaati-club-org`, links billing and makes the bucket for Terraform's record. |
-| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 23 safety checks, and validates all three environments. |
+| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 24 safety checks, and validates all three environments. |
 | `README.md` | First-time setup, the manual sign-in steps for the admin, and how to change things. |
 | `.gitignore` | Keeps Terraform's local working files out of the repo. |
 
@@ -228,6 +228,8 @@ The protections, so nobody can run up the SMS bill or lock customers out:
 - 5 tries per code, which expires after 5 minutes
 
 Test numbers (staging only) log in with a fixed code and never get an SMS. Code requests are deleted after 30 days, expired sessions straight away.
+
+Real SMS never runs without reCAPTCHA: Terraform won't switch SMS on without the shop's address (which the reCAPTCHA key needs), and the backend won't start with SMS on and no reCAPTCHA key.
 
 **Health and logs**
 
@@ -366,7 +368,7 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | Product page | `/product/<slug>` | `app/product/[slug]/page.tsx`, `ProductPurchase`, `SizePicker`, `ProductImage` | Yes |
 | Cart | `/cart` | `app/cart/page.tsx`, `CartView` | Yes, kept in the browser |
 | Wishlist | `/wishlist` | `app/wishlist/page.tsx`, `WishlistView` | Yes, kept in the browser |
-| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. On staging only the test number logs in until Message Central is set up |
+| Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. Real numbers get an SMS code (Message Central). On staging, the test number 99999 00001 also logs in with code 123456 and no SMS |
 | Checkout and order confirmed | `/checkout`, `/checkout/confirmed` | `CheckoutView` | Preview until step 4 (payments) |
 | My account | `/account` | `app/account/page.tsx`, `app/account/actions.ts`, `AccountNav` | Yes: login required, shows your number and Log out. Orders appear after step 4 |
 | An order, a return | `/account/orders/<id>`, `.../return` | `OrderParts`, `ReturnRequestForm` | Preview, sample orders |
@@ -455,7 +457,7 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 | `khurafaati-frontend` | Lint, types, build, 110 browser tests; Vercel builds a private preview link | Vercel builds and publishes it | khurafaati-frontend.vercel.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | Lint, types, unit tests, 59 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
-| `khurafaati-infra` | Formatting, 23 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
+| `khurafaati-infra` | Formatting, 24 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.
 

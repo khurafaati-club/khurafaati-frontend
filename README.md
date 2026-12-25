@@ -102,7 +102,8 @@ public/products/        product photos, one per product (named after its slug)
 - [ ] **Privacy and Terms**: they are outlines. Have a lawyer complete and review them.
 - [ ] **Newsletter**: connect the club form in `components/Footer.tsx` to your email tool.
 - [ ] **Backend**: products and login come from [khurafaati-backend](https://github.com/khurafaati-club/khurafaati-backend). Checkout, orders, tracking and exchange requests come next (Razorpay and Shiprocket, see `docs/tech-stack.md`). Then delete `src/lib/sample-orders.ts` and the preview notices.
-- [ ] **Login SMS**: on staging only the test number logs in until Message Central is set up (khurafaati-infra README, "Turning on login SMS").
+- [x] **Login SMS** on staging: real numbers get a code by SMS through Message Central (khurafaati-infra README, "Turning on login SMS").
+- [ ] **Login SMS in production**: the same steps in the prod project before launch, then top up Message Central (credit expires 30 days after a top-up) and set the brand name shown in the SMS.
 - [ ] **Forms**: Contact and bulk-order forms open the visitor's email app; switch them to a form service or your backend if you prefer.
 - [ ] **Domain**: set `NEXT_PUBLIC_SITE_URL` to your live address (used for social share previews).
 
