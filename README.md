@@ -25,6 +25,7 @@ Playwright smoke tests in `e2e/` run against the production build, on a laptop (
 - the Shop menu and search on laptops, the menu on phones
 - order tracking
 - phone login: `/account` sends you to log in and back, the code boxes, a wrong code, a wait between codes, SMS switched off, logout, the cookie being `httpOnly`, and `?next=` never leading off the site
+- account: save a name and email, an email the backend refuses, add / edit / delete addresses and move the default, the address limit, a login that ended elsewhere
 - the catalogue from the API: the listed products, a size out of stock, a product sold out in every size, prices from paise, the in-stock size filter
 
 The tests read products and log in through `e2e/mock-api.ts`, a stand-in for the backend that answers in the same format (every number gets the code `123456`). `build:e2e` builds against it:
@@ -58,7 +59,9 @@ Until it's set, the site uses the built-in list in `src/lib/builtin-catalog.ts`,
 | Checkout | `/checkout` | Contact, address, delivery speed, UPI / card / netbanking / COD, summary. **Pay button is off until a backend is connected** |
 | Order confirmed | `/checkout/confirmed` | Preview with a sample order |
 | Login | `/login` | Phone + 6-digit code, sent and checked by the backend. Logged-in visitors go straight on to `?next=` |
-| My account | `/account` | Login required: your number, Log out, and your orders once checkout is live |
+| My account | `/account` | Login required: your name and number, Log out, and your orders once checkout is live |
+| Profile | `/account/profile` | Name and email (both optional); the number is the account, so it's fixed |
+| Saved addresses | `/account/addresses` | Up to 10: add, edit, delete, choose the default |
 | An order | `/account/orders/[id]` | Details and tracking timeline. **Preview: sample orders** |
 | Exchange / return | `/account/orders/[id]/return` | Exchange size or refund, reason, free pickup. **Preview: requests aren't sent yet** |
 | Track order | `/track-order` | Order ID + phone, no login. **Preview: finds sample orders (try KH100231)** |

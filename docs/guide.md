@@ -1,6 +1,6 @@
 # Khurafaati code guide
 
-What every repo, folder and file does, in plain words. Last updated 22 Dec 2026.
+What every repo, folder and file does, in plain words. Last updated 25 Dec 2026.
 Keep this file current: update it in the same pull request as each build step.
 
 ## The big picture
@@ -137,7 +137,8 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 | `POST /auth/otp` | The shop's server | "Text a login code to this number", unless a limit says wait |
 | `POST /auth/otp/verify` | The shop's server | "Is this the right code?" If yes, logs the customer in and hands back a session token |
 | `GET /auth/settings` | The shop's server | The reCAPTCHA key the login page needs |
-| `GET /me` | The shop's server, with the session token | "Who is logged in?" |
+| `GET /me`, `PATCH /me` | The shop's server, with the session token | "Who is logged in?" and "Save this name and email" |
+| `/me/addresses...` | The shop's server, with the session token | List, add, edit and delete the customer's own saved addresses, and choose the default |
 | `POST /auth/logout` | The shop's server, with the session token | Ends that login at once |
 | `GET /health` | Google Cloud | "Am I running?" |
 | `GET /ready` | Google Cloud | "Can I reach the database?" Traffic arrives only after this says yes |
@@ -158,7 +159,8 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 | `products` | Design | Name, type, colour, description, price in paise, photo, shown or hidden, "New" badge, position |
 | `product_sizes` | Size of a design | Stock count, e.g. WTF Squad, size M, 25 pieces |
 | `admin_audit_log` | Admin change | Who, when, what changed, from what to what |
-| `customers` | Customer | Their phone number (the phone number is the account), when they joined, last login |
+| `customers` | Customer | Their phone number (the phone number is the account), name and email if they gave them, when they joined, last login |
+| `customer_addresses` | Saved delivery address | Who receives it, the number the courier calls, the address, and whether it's the default. Up to 10 per customer |
 | `otp_requests` | Login code asked for | Which number, from which network, when, whether it was already a customer, how many tries, whether it was used. The limits count these rows; they are deleted after 30 days |
 | `customer_sessions` | Logged-in browser | A fingerprint (SHA-256) of the session token, never the token itself, and when it runs out |
 
@@ -171,14 +173,14 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 | `src/main.ts` | Starts the backend on its port (4000 on a laptop, 8080 on Cloud Run), with Google-style logs |
 | `src/instrument.ts` | Loaded first: connects Sentry, which reports errors to us |
 | `src/setup-app.ts` | Security headers, which websites may call it (CORS), input checking, clean shutdown, the `/docs` page |
-| `src/app.module.ts` | The table of contents: plugs in settings, database, health, catalogue, admin and login |
+| `src/app.module.ts` | The table of contents: plugs in settings, database, health, catalogue, admin, login and account |
 | `src/config/env.ts` | Every setting the backend reads, checked at start-up. A missing or wrong setting stops it before it serves anyone |
 
 **Database: `src/db/`**
 
 | File | Role |
 | --- | --- |
-| `schema.ts` | The shape of the six tables, their columns and rules (stock can't go below 0, price above 0, phone numbers are Indian mobiles) |
+| `schema.ts` | The shape of the seven tables, their columns and rules (stock can't go below 0, price above 0, phone numbers are Indian mobiles) |
 | `relations.ts` | How tables link: a product has many sizes |
 | `pool.ts` | Opens connections to Cloud SQL over the private network, logging in with Google identity, no password. The backend gives up on a slow database after a few seconds instead of piling up waiting customers |
 | `database.ts`, `database.module.ts` | Makes the database available to the rest of the code |
@@ -210,7 +212,7 @@ The backend is the shop's brain: it keeps products, stock and the change log in 
 
 | File | Role |
 | --- | --- |
-| `auth.controller.ts` | Front desk for `/auth/otp`, `/auth/otp/verify`, `/me` and `/auth/logout` |
+| `auth.controller.ts` | Front desk for `/auth/settings`, `/auth/otp`, `/auth/otp/verify` and `/auth/logout` |
 | `otp.service.ts` | The login rules: asks reCAPTCHA, checks the limits, asks for the SMS, counts tries, and on the right code finds or creates the customer and starts a session. Now and then it deletes old records |
 | `recaptcha.ts` | Asks Google whether "Send code" was pressed by a person: a score from 0 (bot) to 1 (person); below 0.5 is refused |
 | `otp-provider.ts` | The plug that any SMS company fits into. Today Message Central; 2Factor, MSG91 or WhatsApp codes can replace it later without touching the shop |
@@ -231,6 +233,16 @@ Test numbers (staging only) log in with a fixed code and never get an SMS. Code 
 
 Real SMS never runs without reCAPTCHA: Terraform won't switch SMS on without the shop's address (which the reCAPTCHA key needs), and the backend won't start with SMS on and no reCAPTCHA key.
 
+**The customer's own account: `src/account/`**
+
+| File | Role |
+| --- | --- |
+| `account.controller.ts` | Front desk for `/me` and `/me/addresses`. No request says which customer it's for: it always means whoever is logged in |
+| `addresses.service.ts` | The address rules: at most 10, always exactly one default, and never anyone else's. Two taps at once are handled one after the other |
+| `account.schemas.ts` | What a valid name, email and address look like: a 6-digit PIN code, an Indian mobile number, a state from the list |
+| `states.ts` | India's 28 states and 8 union territories. The shop's form gets its list from here |
+| `account.module.ts` | Plugs the account pieces together |
+
 **Health and logs**
 
 | File | Role |
@@ -242,9 +254,9 @@ Real SMS never runs without reCAPTCHA: Terraform won't switch SMS on without the
 
 | File or folder | Role |
 | --- | --- |
-| `drizzle/` | One folder per database change, oldest first: `init`, `catalogue`, `admin_audit_log`, `customer_login`. Each holds the exact SQL that ran |
+| `drizzle/` | One folder per database change, oldest first: `init`, `catalogue`, `admin_audit_log`, `customer_login`, `profile_and_addresses`. Each holds the exact SQL that ran |
 | `drizzle.config.ts` | Settings for the tool that writes those SQL changes |
-| `test/` | End-to-end tests against a real local database: health, catalogue, admin, login, database limits (59 tests) |
+| `test/` | End-to-end tests against a real local database: health, catalogue, admin, login, account, database limits (82 tests) |
 | `Dockerfile` | Packs the backend into a container image for Cloud Run. The same image runs the `migrate` job |
 | `compose.yaml` | Starts a local Postgres in Docker for development |
 | `.env.example` | The settings to copy into `.env` on a laptop |
@@ -355,7 +367,7 @@ In Next.js, **folders under `src/app/` are web addresses**. Inside a folder:
 
 ## Shop website (`khurafaati-frontend`)
 
-The shop is the website customers use. It is a **Next.js** site on Vercel that reads products from the backend; the cart and wishlist live in the customer's own browser. Login by phone code works. Checkout, orders and order tracking are finished screens that show sample data until build steps 4 to 6 connect them.
+The shop is the website customers use. It is a **Next.js** site on Vercel that reads products from the backend; the cart and wishlist live in the customer's own browser. Login by phone code, the profile and saved addresses work. Checkout, orders and order tracking are finished screens that show sample data until build steps 4 to 6 connect them.
 
 Folders under `src/app/` are web addresses, exactly as in the admin site: `page.tsx` is the page, `layout.tsx` the frame around all pages, `[slug]` means "any product".
 
@@ -370,7 +382,9 @@ Folders under `src/app/` are web addresses, exactly as in the admin site: `page.
 | Wishlist | `/wishlist` | `app/wishlist/page.tsx`, `WishlistView` | Yes, kept in the browser |
 | Login with phone OTP | `/login` | `app/login/page.tsx`, `app/login/actions.ts`, `LoginForm` | Yes. Real numbers get an SMS code (Message Central). On staging, the test number 99999 00001 also logs in with code 123456 and no SMS |
 | Checkout and order confirmed | `/checkout`, `/checkout/confirmed` | `CheckoutView` | Preview until step 4 (payments) |
-| My account | `/account` | `app/account/page.tsx`, `app/account/actions.ts`, `AccountNav` | Yes: login required, shows your number and Log out. Orders appear after step 4 |
+| My account | `/account` | `app/account/page.tsx`, `app/account/actions.ts`, `AccountFrame`, `AccountNav` | Yes: login required, shows your name, number and Log out. Orders appear after step 4 |
+| Profile | `/account/profile` | `app/account/profile/page.tsx`, `ProfileForm` | Yes: name and email, both optional |
+| Saved addresses | `/account/addresses` | `app/account/addresses/page.tsx`, `AddressBook`, `lib/addresses.ts` | Yes: up to 10, with a default |
 | An order, a return | `/account/orders/<id>`, `.../return` | `OrderParts`, `ReturnRequestForm` | Preview, sample orders |
 | Track an order | `/track-order` | `TrackOrderView` | Preview, sample orders |
 | Khurafaati Club | `/club` | `app/club/page.tsx` | Information page |
@@ -407,6 +421,7 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `ProductPurchase.tsx`, `SizePicker.tsx` | Size choice and Add to cart on the product page, including the phone buy bar |
 | `CartView.tsx`, `WishlistView.tsx`, `CheckoutView.tsx` | The cart, wishlist and checkout screens |
 | `LoginForm.tsx` | The phone number and 6-box code screen: sends the code, shows waits and wrong-code messages, then logs in |
+| `AccountFrame.tsx`, `ProfileForm.tsx`, `AddressBook.tsx`, `Field.tsx` | The frame of the account pages, the name and email form, the saved addresses with their form, and one labelled box with its error message |
 | `AccountNav.tsx`, `OrderParts.tsx`, `ReturnRequestForm.tsx`, `TrackOrderView.tsx` | Account menu, order lines, return request and order tracking |
 | `SizeGuideView.tsx`, `FaqList.tsx`, `PolicyLayout.tsx` | Size guide, searchable FAQs, and the shared layout of the policy pages |
 | `ContactForm.tsx`, `BulkQuoteForm.tsx` | Contact and bulk-order forms |
@@ -422,6 +437,9 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `products.ts` | What a product is (name, type, sizes, price) and small helpers |
 | `revalidate-auth.ts` | The guard of the refresh door: only the backend's Google account passes |
 | `session.ts` | The login cookie: sets and removes it, asks the backend who is logged in and for the reCAPTCHA key, sends logged-out visitors to `/login` and back, and only allows going back to pages on this site |
+| `backend.ts` | Sends one request to the backend for the login and account forms, and turns its answer into a message for the customer, field by field |
+| `addresses.ts` | Asks the backend for the customer's saved addresses |
+| `use-hydrated.ts` | Keeps a form's button off until the page has finished loading, so an early tap can't lose what was typed |
 | `cart.ts`, `wishlist.ts` | Cart and wishlist, saved in the customer's browser |
 | `site.ts` | Site-wide text in one place: brand name, contact details, policy numbers. `[BRACKETED]` values must be filled in before launch |
 | `size-chart.ts` | Garment measurements in inches, to fill in from the tech pack |
@@ -438,8 +456,8 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `public/brand/` | Logo and the monkey mascot |
 | `docs/tech-stack.md` | The agreed technology choices, the build order, and every change to them |
 | `docs/guide.md` | This guide |
-| `e2e/*.spec.ts` | 110 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
-| `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, and a stand-in for Google's reCAPTCHA so tests never call Google |
+| `e2e/*.spec.ts` | 126 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
+| `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/login.ts`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, a helper that logs in, and a stand-in for Google's reCAPTCHA so tests never call Google |
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
 | `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json` | Settings for browser tests, the code checker and TypeScript |
 | `.github/workflows/ci.yml` | On every pull request: lint, types, build, all browser tests |
@@ -454,9 +472,9 @@ Every change starts as a pull request, and automatic checks run on it. Merging i
 
 | Repo | Checks on every pull request | When merged into `main` | Lands on |
 | --- | --- | --- | --- |
-| `khurafaati-frontend` | Lint, types, build, 110 browser tests; Vercel builds a private preview link | Vercel builds and publishes it | khurafaati-frontend.vercel.app |
+| `khurafaati-frontend` | Lint, types, build, 126 browser tests; Vercel builds a private preview link | Vercel builds and publishes it | khurafaati-frontend.vercel.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
-| `khurafaati-backend` | Lint, types, unit tests, 59 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
+| `khurafaati-backend` | Lint, types, unit tests, 82 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
 | `khurafaati-infra` | Formatting, 24 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.

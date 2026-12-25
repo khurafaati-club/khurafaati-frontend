@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { backendUrl } from "./backend";
 
 /**
  * The customer's login lives in the backend's database; this cookie only holds the session's
@@ -14,12 +15,10 @@ export const SESSION_COOKIE = "__Host-kh_session";
 const SESSION_COOKIE_OPTIONS = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
-export type Customer = { phone: string; memberSince: string };
+export type Customer = { phone: string; name: string | null; email: string | null; memberSince: string };
 
-/** The backend's address. CATALOG_API_URL was named when the API only served products. */
-export function backendUrl(path: string) {
-  const base = process.env.CATALOG_API_URL;
-  return base ? `${base.replace(/\/$/, "")}${path}` : null;
+export async function sessionToken() {
+  return (await cookies()).get(SESSION_COOKIE)?.value;
 }
 
 /**
@@ -27,7 +26,7 @@ export function backendUrl(path: string) {
  * request time, inside <Suspense>. Asked once per request, however many components call it.
  */
 export const getCustomer = cache(async (): Promise<Customer | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await sessionToken();
   const url = backendUrl("/me");
   if (!token || !url) return null;
 
@@ -43,9 +42,12 @@ export const getCustomer = cache(async (): Promise<Customer | null> => {
 
 /** The logged-in customer; anyone else goes to the login page and comes back after. */
 export async function requireCustomer(returnTo: string) {
-  const customer = await getCustomer();
-  if (!customer) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
-  return customer;
+  return (await getCustomer()) ?? redirectToLogin(returnTo);
+}
+
+/** To the login page, and back to `returnTo` after. */
+export function redirectToLogin(returnTo: string): never {
+  redirect(`/login?next=${encodeURIComponent(returnTo)}`);
 }
 
 /**

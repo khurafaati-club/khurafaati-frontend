@@ -13,6 +13,8 @@ const PAGES = [
   "/checkout/confirmed",
   "/login",
   "/account",
+  "/account/profile",
+  "/account/addresses",
   "/account/orders/KH100231",
   "/account/orders/KH100198/return",
   "/track-order",
