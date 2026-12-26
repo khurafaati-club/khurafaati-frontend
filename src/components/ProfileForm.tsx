@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveProfile } from "@/app/account/actions";
+import { reachServer } from "@/lib/reach-server";
 import { ui } from "@/lib/ui";
 import { useHydrated } from "@/lib/use-hydrated";
 import { TextField } from "./Field";
@@ -18,7 +19,7 @@ export function ProfileForm({ phone, name, email }: { phone: string; name: strin
     setErrors({});
     setNote(null);
     startTransition(async () => {
-      const res = await saveProfile({ name: String(data.get("name")), email: String(data.get("email")) });
+      const res = await reachServer(saveProfile({ name: String(data.get("name")), email: String(data.get("email")) }));
       setErrors((!res.ok && res.fields) || {});
       setNote(res.ok ? { ok: true, text: "Saved." } : { ok: false, text: res.fields ? "Please fix the marked fields." : res.message });
     });

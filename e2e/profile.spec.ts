@@ -116,3 +116,65 @@ test("a session that ended elsewhere sends you to log in, not to an error", asyn
   await page.getByRole("button", { name: "Save address" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Faccount%2Faddresses$/);
 });
+
+test("an account page that can't load says so, and Try again brings it back", async ({ page, request }) => {
+  await login(page);
+  const token = (await page.context().cookies()).find((c) => c.name === "__Host-kh_session")!.value;
+  const headers = { authorization: `Bearer ${token}` };
+  await request.put("http://localhost:4100/me/broken", { headers });
+
+  await page.goto("/account/addresses");
+  await expect(page.getByRole("heading", { name: "We couldn't load this page." })).toBeVisible();
+  expect(await sideways(page), "the error page scrolls sideways").toBeLessThanOrEqual(0);
+
+  await request.delete("http://localhost:4100/me/broken", { headers });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Add an address" })).toBeVisible();
+});
+
+test("a form opened before a new version went live says to refresh", async ({ page }) => {
+  await login(page);
+  await page.goto("/account/profile");
+  // What an older page sends: an action the running version doesn't know.
+  await page.route("**/account/profile", (route) => {
+    const headers = route.request().headers();
+    return headers["next-action"] ? route.continue({ headers: { ...headers, "next-action": `40${"0".repeat(40)}` } }) : route.fallback();
+  });
+  await page.getByRole("textbox", { name: "Name" }).fill("Asha Rao");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("The shop was just updated. Please refresh the page and try again.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Asha Rao");
+});
+
+const UNREACHABLE = "We couldn't reach the shop. Check your connection and try again.";
+
+test("a dropped connection keeps what was typed", async ({ page, context }) => {
+  await login(page);
+  await page.goto("/account/profile");
+  await page.getByRole("textbox", { name: "Name" }).fill("Asha Rao");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(UNREACHABLE)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Asha Rao");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  await page.goto("/account/addresses");
+  await page.getByRole("button", { name: "Add an address" }).click();
+  await fillAddress(page);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.getByText(UNREACHABLE)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "City" })).toHaveValue("Bengaluru");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Save address" }).click();
+  const address = page.getByRole("article", { name: "Asha Rao, Bengaluru" });
+  await expect(address).toBeVisible();
+
+  await context.setOffline(true);
+  await address.getByRole("button", { name: "Delete" }).click();
+  await address.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByText(UNREACHABLE)).toBeVisible();
+  await expect(address).toBeVisible();
+});

@@ -9,6 +9,8 @@
  * and 9000000503 (SMS switched off). reCAPTCHA is on: "Send code" needs the token the tests'
  * stand-in for Google's script hands out (e2e/recaptcha.ts).
  *
+ * 9000000430 has used up its codes for the day (a wait of over an hour).
+ *
  * Account: each login starts with an empty profile and no addresses, so tests don't share data.
  * Up to 3 addresses (the backend allows 10). Like the backend, it refuses an email without a dot
  * in its domain, which the browser's own check lets through.
@@ -39,7 +41,7 @@ const port = Number(process.env.MOCK_API_PORT ?? 4100);
 const MOCK_CODE = "123456";
 const requests = new Map<string, { phone: string; attemptsLeft: number }>();
 type Address = { id: number; isDefault: boolean } & Record<string, unknown>;
-type Account = { phone: string; name: string | null; email: string | null; addresses: Address[] };
+type Account = { phone: string; name: string | null; email: string | null; addresses: Address[]; broken?: boolean };
 const sessions = new Map<string, Account>(); // by token
 let lastAddressId = 0;
 
@@ -69,6 +71,7 @@ createServer(async (req, res) => {
     const digits = String(body.phone ?? "").replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(digits)) return send(400, { statusCode: 400, message: ["phone: Enter a 10-digit Indian mobile number"] });
     if (digits === "9000000429") return send(429, { statusCode: 429, message: "Please wait a moment before asking for another code.", retryAfterSeconds: 42 });
+    if (digits === "9000000430") return send(429, { statusCode: 429, message: "Too many codes for this number today. Please try again later.", retryAfterSeconds: 3700 });
     if (digits === "9000000503") return send(503, { statusCode: 503, message: "Login by SMS isn't switched on yet." });
     const requestId = randomUUID();
     requests.set(requestId, { phone: `+91${digits}`, attemptsLeft: 5 });
@@ -91,6 +94,12 @@ createServer(async (req, res) => {
   if (url.pathname === "/me" || url.pathname.startsWith("/me/")) {
     const account = sessions.get(token);
     if (!account) return send(401, { statusCode: 401, message: "Please log in." });
+    // Only here, not in the backend: a test breaks and mends its own account.
+    if (url.pathname === "/me/broken") {
+      account.broken = req.method === "PUT";
+      return send(200, {});
+    }
+    if (account.broken) return send(500, { statusCode: 500, message: "Internal server error" });
     const profile = () => send(200, { phone: account.phone, name: account.name, email: account.email, memberSince: "2026-12-21T10:00:00.000Z" });
     if (url.pathname === "/me") {
       if (req.method === "GET") return profile();
