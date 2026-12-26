@@ -132,6 +132,20 @@ test("an account page that can't load says so, and Try again brings it back", as
   await expect(page.getByRole("button", { name: "Add an address" })).toBeVisible();
 });
 
+test("a form opened before a new version went live says to refresh", async ({ page }) => {
+  await login(page);
+  await page.goto("/account/profile");
+  // What an older page sends: an action the running version doesn't know.
+  await page.route("**/account/profile", (route) => {
+    const headers = route.request().headers();
+    return headers["next-action"] ? route.continue({ headers: { ...headers, "next-action": `40${"0".repeat(40)}` } }) : route.fallback();
+  });
+  await page.getByRole("textbox", { name: "Name" }).fill("Asha Rao");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("The shop was just updated. Please refresh the page and try again.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Asha Rao");
+});
+
 const UNREACHABLE = "We couldn't reach the shop. Check your connection and try again.";
 
 test("a dropped connection keeps what was typed", async ({ page, context }) => {
