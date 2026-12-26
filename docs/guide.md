@@ -27,7 +27,7 @@ Customers reach the shop. You reach the admin site through Google sign-in. Both 
 
 | Repo | What it is | Who uses it | Where it runs | Address today |
 | --- | --- | --- | --- | --- |
-| `khurafaati-frontend` | The shop website | Customers | Google Cloud Run | web-707263684286.asia-south1.run.app (and khurafaati-frontend.vercel.app until the switch) |
+| `khurafaati-frontend` | The shop website | Customers | Google Cloud Run | web-707263684286.asia-south1.run.app |
 | `khurafaati-admin` | The admin website: products, prices, stock, photos | You | Google Cloud Run, behind Google sign-in | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | The backend: keeps products, stock and the change log, and answers both websites | The two websites, not people | Google Cloud Run | api-dbbln4njpa-el.a.run.app |
 | `khurafaati-infra` | The Google Cloud setup itself, written as code: servers, database, storage, sign-in, alerts | Us, when something about the servers changes | Your laptop or GitHub; it creates things in Google Cloud | — |
@@ -94,7 +94,7 @@ Think of `modules/environment` as the **recipe** and each `envs/<name>` folder a
 | `variables.tf` | Every blank in the recipe | The questions each environment must answer: project name, sizes, admin users, shop address, login settings. |
 | `outputs.tf` | Values printed after an apply | Answers you copy elsewhere: the shop, backend and admin addresses, and the GitHub deploy settings. |
 | `versions.tf` | Required Terraform and Google provider versions | Which tool versions the recipe is written for. |
-| `tests/environment.tftest.hcl` | 26 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
+| `tests/environment.tftest.hcl` | 27 checks, run against a fake Google Cloud | Safety checks before anything is real: the database is private, the admin is behind sign-in, photos are view-only for the public. |
 | `.terraform.lock.hcl` | Exact versions of the Google plugins | Makes every computer use the very same tool versions. |
 
 ### The order forms: `envs/dev`, `envs/staging`, `envs/prod`
@@ -105,7 +105,7 @@ Each environment folder has the same five files.
 | --- | --- | --- |
 | `main.tf` | Uses the recipe with this environment's sizes | Smallest database, 0–3 backend copies, deletion protection off |
 | `variables.tf` | The blanks this environment fills in | `admin_users`, `cors_origins`, `shop_url` |
-| `terraform.tfvars` | The answers to those blanks | Project `khurafaati-staging`, alert email, billing account, ₹2,000 budget, the Vercel shop address, the test login number and its code, at most 200 login SMS a day |
+| `terraform.tfvars` | The answers to those blanks | Project `khurafaati-staging`, alert email, billing account, ₹2,000 budget, the shop's address, the test login number and its code, at most 200 login SMS a day |
 | `backend.hcl` | Where Terraform keeps its record of what it built | Bucket `khurafaati-staging-tfstate` |
 | `.terraform.lock.hcl` | Exact plugin versions | Same as above |
 
@@ -116,13 +116,13 @@ Production differs only in its answers: a bigger database with a standby copy, a
 | File | Role |
 | --- | --- |
 | `bootstrap/create-project.sh` | Run once per environment. Creates the Google Cloud project inside `khurafaati-club-org`, links billing and makes the bucket for Terraform's record. |
-| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 26 safety checks, and validates all three environments. |
+| `.github/workflows/terraform.yml` | Runs on every pull request: checks formatting, runs the 27 safety checks, and validates all three environments. |
 | `README.md` | First-time setup, the manual sign-in steps for the admin, and how to change things. |
 | `.gitignore` | Keeps Terraform's local working files out of the repo. |
 
-Two things are done by hand, outside Terraform, because Google offers no way to code them:
-- the admin sign-in screen (External audience, test users, custom sign-in client), written down in the infra README
-- the environment variables on Vercel, until it is switched off
+Two things are done by hand, outside Terraform, both written down in the infra README:
+- the admin sign-in screen (External audience, test users, custom sign-in client), because Google offers no way to code it
+- the Message Central password in Secret Manager, so it never appears in any code
 
 ## Backend (`khurafaati-backend`)
 
@@ -461,10 +461,9 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `public/brand/` | Logo and the monkey mascot |
 | `docs/tech-stack.md` | The agreed technology choices, the build order, and every change to them |
 | `docs/guide.md` | This guide |
-| `e2e/*.spec.ts` | 144 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
+| `e2e/*.spec.ts` | 143 browser tests on a laptop and a 360 px phone: pages, navigation, shopping, login, account, catalogue, refresh door |
 | `e2e/mock-api.ts`, `e2e/with-mock-api.mjs`, `e2e/login.ts`, `e2e/recaptcha.ts` | A pretend backend for the tests, a helper that builds the site against it, a helper that logs in, and a stand-in for Google's reCAPTCHA so tests never call Google |
 | `next.config.ts` | Allows photos from the three Khurafaati photo buckets, and the page-caching settings |
-| `vercel.json` | Tells Vercel to run the shop's server code in Mumbai, next to the backend. Without it, Vercel uses Washington in the US, and every login check or save crosses the world twice |
 | `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json` | Settings for browser tests, the code checker and TypeScript |
 | `Dockerfile`, `.dockerignore`, `scripts/standalone-assets.mjs` | Pack the shop into a container image for Cloud Run, photos and browser files included |
 | `.github/workflows/ci.yml` | On every pull request: lint, types, build, all browser tests, and the container image starting up |
@@ -472,18 +471,16 @@ Pages marked Preview show a yellow **PREVIEW** note (`PreviewNotice`), so nobody
 | `package.json`, `package-lock.json`, `.nvmrc` | Libraries, commands and the Node.js version |
 | `README.md`, `AGENTS.md` | How to run it; rules for AI coding assistants |
 
-Until it is switched off, Vercel also builds every pull request as a preview and every merge to `main` as khurafaati-frontend.vercel.app.
-
 ## How a change goes live
 
 Every change starts as a pull request, and automatic checks run on it. Merging it into `main` puts it live on staging. Infra is the exception: it is applied by hand after reading the plan.
 
 | Repo | Checks on every pull request | When merged into `main` | Lands on |
 | --- | --- | --- | --- |
-| `khurafaati-frontend` | Lint, types, build, 144 browser tests; Docker build; Vercel builds a private preview link | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
+| `khurafaati-frontend` | Lint, types, build, 143 browser tests; Docker build | GitHub re-runs the checks, then builds the image and deploys the `web` service | web-707263684286.asia-south1.run.app |
 | `khurafaati-admin` | Lint, types, 49 unit tests, build, 18 browser tests, Docker build | GitHub re-runs the checks, then builds the image and deploys the `admin` service | admin-dbbln4njpa-el.a.run.app |
 | `khurafaati-backend` | Lint, types, unit tests, 85 database tests, migrations, Docker build | GitHub re-runs the checks, then builds the image, runs `migrate` to update the tables, and deploys the `api` service | api-dbbln4njpa-el.a.run.app |
-| `khurafaati-infra` | Formatting, 26 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
+| `khurafaati-infra` | Formatting, 27 safety checks, all three environments validated | Nothing automatic: `terraform plan` is read, then `terraform apply` changes Google Cloud | The `khurafaati-staging` project |
 
 Production will work the same way, with one extra step for the backend and admin: publishing a GitHub release, approved by you.
 
